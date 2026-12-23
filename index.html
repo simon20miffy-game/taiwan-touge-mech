@@ -120,6 +120,7 @@
       100% { opacity: 0; transform: translate(-50%, -56px) scale(1.25); }
     }
 
+    /* 主角（超跑 / 機甲） */
     #player {
       position: absolute;
       bottom: calc(102px + env(safe-area-inset-bottom));
@@ -140,16 +141,82 @@
       height: 192px;
     }
 
-    #player img {
+    #player-img {
       width: 100%;
       height: 100%;
       object-fit: contain;
       filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.65));
+      transform-origin: center bottom;
       transition: transform 0.1s ease;
+      position: relative;
+      z-index: 2;
     }
 
-    .nitro-active #player img {
+    .nitro-active #player-img {
       filter: drop-shadow(0 0 18px rgba(255, 140, 0, 0.9));
+    }
+
+    /* ===== 新增：機器人走動感動畫 ===== */
+    #player.mech-mode #player-img {
+      animation: mechWalk 0.55s ease-in-out infinite;
+    }
+    .nitro-active #player.mech-mode #player-img {
+      animation: mechWalk 0.28s ease-in-out infinite;
+    }
+    @keyframes mechWalk {
+      0%   { transform: translateY(0px) rotate(-3.5deg) scaleY(0.97); }
+      25%  { transform: translateY(-10px) rotate(0deg) scaleY(1.03); }
+      50%  { transform: translateY(0px) rotate(3.5deg) scaleY(0.97); }
+      75%  { transform: translateY(-10px) rotate(0deg) scaleY(1.03); }
+      100% { transform: translateY(0px) rotate(-3.5deg) scaleY(0.97); }
+    }
+
+    /* ===== 新增：超跑排氣管噴火特效 ===== */
+    .exhaust-container {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 76px;
+      height: 36px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* 變身成機甲時隱藏排氣管火焰 */
+    #player.mech-mode .exhaust-container {
+      display: none;
+    }
+
+    .exhaust-flame {
+      width: 16px;
+      height: 22px;
+      border-radius: 50% 50% 50% 50% / 20% 20% 80% 80%;
+      background: radial-gradient(circle at 50% 20%, #fff7b0 0%, #ff9900 50%, rgba(255, 50, 0, 0) 90%);
+      filter: blur(0.6px) drop-shadow(0 0 6px #ff6600);
+      transform-origin: center top;
+      animation: smallFlame 0.09s infinite alternate;
+    }
+
+    @keyframes smallFlame {
+      0%   { transform: scaleY(0.75) scaleX(0.9); opacity: 0.8; }
+      100% { transform: scaleY(1.15) scaleX(1.1); opacity: 1; }
+    }
+
+    /* 按下氮氣衝刺：變身藍色高溫大火！ */
+    .nitro-active .exhaust-flame {
+      width: 24px;
+      height: 58px;
+      background: radial-gradient(circle at 50% 15%, #ffffff 0%, #66e0ff 30%, #ff6600 72%, rgba(255, 0, 0, 0) 96%);
+      filter: blur(0.5px) drop-shadow(0 0 14px #00ccff);
+      animation: bigFlame 0.06s infinite alternate;
+    }
+
+    @keyframes bigFlame {
+      0%   { transform: scaleY(0.9) scaleX(0.95); opacity: 0.95; }
+      100% { transform: scaleY(1.25) scaleX(1.18); opacity: 1; }
     }
 
     #hud {
@@ -194,7 +261,6 @@
       color: #ffd23f;
     }
 
-    /* 音樂開關按鈕 */
     #btn-audio {
       position: absolute;
       top: calc(84px + env(safe-area-inset-top));
@@ -320,6 +386,11 @@
 
     <div id="player">
       <img id="player-img" src="./car_rear.png" alt="Player" />
+      <!-- 左右雙排氣管火焰 -->
+      <div class="exhaust-container">
+        <div class="exhaust-flame"></div>
+        <div class="exhaust-flame"></div>
+      </div>
     </div>
 
     <div id="controls">
@@ -386,8 +457,7 @@
     let nitroOsc = null;
     let nitroGain = null;
 
-    // 熱血賽車合成器音階 (Hz)
-    const bassNotes = [110, 110, 146.83, 110, 130.81, 130.81, 164.81, 130.81]; // A2 / D3 / C3 / E3
+    const bassNotes = [110, 110, 146.83, 110, 130.81, 130.81, 164.81, 130.81];
     const leadNotes = [440, 0, 523.25, 493.88, 392, 0, 440, 329.63];
 
     function unlockAudio() {
@@ -425,16 +495,11 @@
       }
       const bassFreq = bassNotes[bgmStep % bassNotes.length];
       const leadFreq = leadNotes[bgmStep % leadNotes.length];
-
-      // 節奏貝斯
       playNote(bassFreq, 0.14, 'sawtooth', 0.045);
-      // 主旋律
       if (leadFreq > 0) {
         playNote(leadFreq, 0.18, 'triangle', 0.035);
       }
-
       bgmStep++;
-      // 按氮氣衝刺時背景音樂自動加快節奏！
       const tempoMs = nitroActive ? 135 : 195;
       bgmTimer = setTimeout(bgmTick, tempoMs);
     }
@@ -451,10 +516,8 @@
       }
     }
 
-    // 氮氣衝刺專屬渦輪噴射音效
     function startNitroSound() {
-      if (!audioCtx || !audioEnabled) return;
-      if (nitroOsc) return;
+      if (!audioCtx || !audioEnabled || nitroOsc) return;
       const now = audioCtx.currentTime;
       nitroOsc = audioCtx.createOscillator();
       nitroGain = audioCtx.createGain();
@@ -833,7 +896,13 @@
 
       const playerScreenX = 50 + playerX * 36;
       playerEl.style.left = `${playerScreenX}%`;
-      playerImg.style.transform = `rotate(${tilt}deg)`;
+
+      // 超跑模式才套用轉彎傾斜（機甲模式讓 CSS mechWalk 動畫接管搖擺）
+      if (!isMech) {
+        playerImg.style.transform = `rotate(${tilt}deg)`;
+      } else {
+        playerImg.style.transform = '';
+      }
 
       skyOffset += curve * dt * speedNorm * 14;
       const clampedSky = Math.max(-8, Math.min(8, Math.sin(skyOffset * 0.35) * 6 - playerX * 2.5));
