@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>台灣峠機 Taiwan Touge Mech</title>
+  <title>台灣山道機甲</title>
   <style>
     * {
       box-sizing: border-box;
@@ -156,20 +156,11 @@
       filter: drop-shadow(0 0 18px rgba(255, 140, 0, 0.9));
     }
 
-    /* ===== 護眼版：機器人平穩低空推進滑行 ===== */
-    #player.mech-mode #player-img {
-      animation: mechHover 2.2s ease-in-out infinite;
-    }
     .nitro-active #player.mech-mode #player-img {
-      animation: mechHover 0.9s ease-in-out infinite;
       filter: drop-shadow(0 0 22px rgba(0, 200, 255, 0.95));
     }
-    @keyframes mechHover {
-      0%, 100% { transform: translateY(0px); }
-      50%      { transform: translateY(-3px); }
-    }
 
-    /* ===== 超跑排氣管噴火特效 ===== */
+    /* ===== 超跑排氣管與機甲推進器噴火特效 ===== */
     .exhaust-container {
       position: absolute;
       bottom: 18px;
@@ -183,8 +174,15 @@
       pointer-events: none;
     }
 
+    /* 機甲平常不噴火，只有按氮氣時才噴加大版推進器大火 */
     #player.mech-mode .exhaust-container {
       display: none;
+    }
+    .nitro-active #player.mech-mode .exhaust-container {
+      display: flex;
+      bottom: 42px;
+      width: 96px;
+      height: 70px;
     }
 
     .exhaust-flame {
@@ -202,12 +200,18 @@
       100% { transform: scaleY(1.15) scaleX(1.1); opacity: 1; }
     }
 
+    /* 按下氮氣衝刺：超跑與機甲皆噴出高溫藍白大火 */
     .nitro-active .exhaust-flame {
-      width: 24px;
-      height: 58px;
+      width: 26px;
+      height: 62px;
       background: radial-gradient(circle at 50% 15%, #ffffff 0%, #66e0ff 30%, #ff6600 72%, rgba(255, 0, 0, 0) 96%);
       filter: blur(0.5px) drop-shadow(0 0 14px #00ccff);
       animation: bigFlame 0.06s infinite alternate;
+    }
+
+    .nitro-active #player.mech-mode .exhaust-flame {
+      width: 30px;
+      height: 76px;
     }
 
     @keyframes bigFlame {
@@ -318,7 +322,7 @@
       border-color: rgba(140, 220, 255, 0.85);
     }
 
-    /* ===== 新增：開場 START 畫面遮罩 ===== */
+    /* ===== 開場 START 畫面遮罩 ===== */
     #start-overlay {
       position: fixed;
       inset: 0;
@@ -340,7 +344,7 @@
     }
 
     .start-title {
-      font-size: 38px;
+      font-size: 36px;
       font-weight: 900;
       letter-spacing: 3px;
       color: #fff;
@@ -419,7 +423,7 @@
 <body>
   <div id="game-container">
     <div id="sky-layer">
-      <img id="bg-image" src="https://raw.githubusercontent.com/simon20miffy-game/taiwan-touge-mech/refs/heads/main/%E2%80%8Bbg_wuling.jpg" alt="Wuling Touge Background" />
+      <img id="bg-image" src="https://raw.githubusercontent.com/simon20miffy-game/taiwan-touge-mech/refs/heads/main/%E2%80%8Bbg_wuling.jpg" alt="Taiwan Mountain Road Background" />
     </div>
     <div id="horizon-fog"></div>
     <canvas id="road-canvas"></canvas>
@@ -457,10 +461,9 @@
       <button class="ctrl-btn" id="btn-right">右轉 ▶</button>
     </div>
 
-    <!-- 新增：點擊 START 同時啟動畫面與音樂 -->
     <div id="start-overlay">
-      <div class="start-title">台灣峠機</div>
-      <div class="start-subtitle">Taiwan Touge Mech</div>
+      <div class="start-title">台灣山道機甲</div>
+      <div class="start-subtitle">Taiwan Mountain Mech</div>
       <button id="start-btn">▶ START</button>
     </div>
 
@@ -646,7 +649,6 @@
       }
     });
 
-    // 點擊 START 同時啟動畫面與音樂
     startBtn.addEventListener('click', () => {
       if (gameStarted) return;
       gameStarted = true;
@@ -984,11 +986,8 @@
       const playerScreenX = 50 + playerX * 36;
       playerEl.style.left = `${playerScreenX}%`;
 
-      if (!isMech) {
-        playerImg.style.transform = `rotate(${tilt}deg)`;
-      } else {
-        playerImg.style.transform = '';
-      }
+      // 超跑與機甲統一：左右轉向時都會順滑左傾、右傾
+      playerImg.style.transform = `rotate(${tilt}deg)`;
 
       skyOffset += curve * dt * speedNorm * 14;
       const clampedSky = Math.max(-8, Math.min(8, Math.sin(skyOffset * 0.35) * 6 - playerX * 2.5));
