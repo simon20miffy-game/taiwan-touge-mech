@@ -156,22 +156,20 @@
       filter: drop-shadow(0 0 18px rgba(255, 140, 0, 0.9));
     }
 
-    /* ===== 新增：機器人走動感動畫 ===== */
+    /* ===== 護眼版：機器人平穩低空推進滑行 ===== */
     #player.mech-mode #player-img {
-      animation: mechWalk 0.55s ease-in-out infinite;
+      animation: mechHover 2.2s ease-in-out infinite;
     }
     .nitro-active #player.mech-mode #player-img {
-      animation: mechWalk 0.28s ease-in-out infinite;
+      animation: mechHover 0.9s ease-in-out infinite;
+      filter: drop-shadow(0 0 22px rgba(0, 200, 255, 0.95));
     }
-    @keyframes mechWalk {
-      0%   { transform: translateY(0px) rotate(-3.5deg) scaleY(0.97); }
-      25%  { transform: translateY(-10px) rotate(0deg) scaleY(1.03); }
-      50%  { transform: translateY(0px) rotate(3.5deg) scaleY(0.97); }
-      75%  { transform: translateY(-10px) rotate(0deg) scaleY(1.03); }
-      100% { transform: translateY(0px) rotate(-3.5deg) scaleY(0.97); }
+    @keyframes mechHover {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-3px); }
     }
 
-    /* ===== 新增：超跑排氣管噴火特效 ===== */
+    /* ===== 超跑排氣管噴火特效 ===== */
     .exhaust-container {
       position: absolute;
       bottom: 18px;
@@ -185,7 +183,6 @@
       pointer-events: none;
     }
 
-    /* 變身成機甲時隱藏排氣管火焰 */
     #player.mech-mode .exhaust-container {
       display: none;
     }
@@ -205,7 +202,6 @@
       100% { transform: scaleY(1.15) scaleX(1.1); opacity: 1; }
     }
 
-    /* 按下氮氣衝刺：變身藍色高溫大火！ */
     .nitro-active .exhaust-flame {
       width: 24px;
       height: 58px;
@@ -322,6 +318,68 @@
       border-color: rgba(140, 220, 255, 0.85);
     }
 
+    /* ===== 新增：開場 START 畫面遮罩 ===== */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(12, 16, 24, 0.58);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      transition: opacity 0.35s ease;
+    }
+
+    #start-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .start-title {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #fff;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.8), 0 0 24px rgba(255, 165, 0, 0.7);
+      text-align: center;
+    }
+
+    .start-subtitle {
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: #ffe08a;
+      text-transform: uppercase;
+      margin-top: -10px;
+    }
+
+    #start-btn {
+      margin-top: 10px;
+      padding: 16px 46px;
+      border-radius: 999px;
+      border: 2px solid #fff2b2;
+      background: linear-gradient(135deg, #ff9900, #e64d00);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      box-shadow: 0 8px 28px rgba(255, 110, 0, 0.65);
+      cursor: pointer;
+      animation: startPulse 1.4s ease-in-out infinite;
+    }
+
+    #start-btn:active {
+      transform: scale(0.94);
+    }
+
+    @keyframes startPulse {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.06); }
+    }
+
     #video-overlay {
       position: fixed;
       inset: 0;
@@ -370,7 +428,7 @@
     <div id="hud">
       <div class="hud-box">
         <div class="hud-label">SPEED</div>
-        <div class="hud-value"><span id="speed-val">120</span> km/h</div>
+        <div class="hud-value"><span id="speed-val">0</span> km/h</div>
       </div>
       <div class="hud-box" style="text-align: center;">
         <div class="hud-label">COINS</div>
@@ -386,7 +444,6 @@
 
     <div id="player">
       <img id="player-img" src="./car_rear.png" alt="Player" />
-      <!-- 左右雙排氣管火焰 -->
       <div class="exhaust-container">
         <div class="exhaust-flame"></div>
         <div class="exhaust-flame"></div>
@@ -398,6 +455,13 @@
       <button class="ctrl-btn" id="btn-transform">🤖 機甲變身</button>
       <button class="ctrl-btn" id="btn-nitro">⚡ 氮氣衝刺</button>
       <button class="ctrl-btn" id="btn-right">右轉 ▶</button>
+    </div>
+
+    <!-- 新增：點擊 START 同時啟動畫面與音樂 -->
+    <div id="start-overlay">
+      <div class="start-title">台灣峠機</div>
+      <div class="start-subtitle">Taiwan Touge Mech</div>
+      <button id="start-btn">▶ START</button>
     </div>
 
     <div id="video-overlay">
@@ -414,6 +478,8 @@
     const speedEl = document.getElementById('speed-val');
     const scoreEl = document.getElementById('score-val');
     const coinEl = document.getElementById('coin-val');
+    const startOverlay = document.getElementById('start-overlay');
+    const startBtn = document.getElementById('start-btn');
     const videoOverlay = document.getElementById('video-overlay');
     const transformVideo = document.getElementById('transform-video');
     const btnAudio = document.getElementById('btn-audio');
@@ -428,6 +494,7 @@
     window.addEventListener('resize', resizeCanvas);
 
     // 遊戲狀態
+    let gameStarted = false;
     let isMech = false;
     let isTransforming = false;
     let nitroActive = false;
@@ -435,7 +502,7 @@
     let moveRight = false;
 
     let playerX = 0;
-    let baseSpeed = 135;
+    let baseSpeed = 0;
     let trackPos = 0;
     let curve = 0;
     let targetCurve = 0;
@@ -468,7 +535,7 @@
       if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
       }
-      if (audioEnabled && audioCtx && !bgmTimer) {
+      if (audioEnabled && audioCtx && !bgmTimer && gameStarted) {
         startBGM();
       }
     }
@@ -489,7 +556,7 @@
     }
 
     function bgmTick() {
-      if (!audioEnabled || !audioCtx || isTransforming) {
+      if (!audioEnabled || !audioCtx || isTransforming || !gameStarted) {
         bgmTimer = setTimeout(bgmTick, 250);
         return;
       }
@@ -517,7 +584,7 @@
     }
 
     function startNitroSound() {
-      if (!audioCtx || !audioEnabled || nitroOsc) return;
+      if (!audioCtx || !audioEnabled || nitroOsc || !gameStarted) return;
       const now = audioCtx.currentTime;
       nitroOsc = audioCtx.createOscillator();
       nitroGain = audioCtx.createGain();
@@ -577,6 +644,16 @@
         stopBGM();
         stopNitroSound();
       }
+    });
+
+    // 點擊 START 同時啟動畫面與音樂
+    startBtn.addEventListener('click', () => {
+      if (gameStarted) return;
+      gameStarted = true;
+      baseSpeed = 135;
+      startOverlay.classList.add('hidden');
+      unlockAudio();
+      ensureLoopRunning();
     });
 
     function showFloatingText(x, y, text) {
@@ -691,6 +768,8 @@
         }
       }
 
+      if (!gameStarted) return;
+
       const playerRect = playerEl.getBoundingClientRect();
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
@@ -756,6 +835,7 @@
       const btn = document.getElementById(btnId);
       const start = (e) => {
         e.preventDefault();
+        if (!gameStarted) return;
         unlockAudio();
         onDown();
       };
@@ -788,6 +868,7 @@
     );
 
     window.addEventListener('keydown', (e) => {
+      if (!gameStarted) return;
       unlockAudio();
       if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft = true;
       if (e.key === 'ArrowRight' || e.key === 'd') moveRight = true;
@@ -832,6 +913,7 @@
     }
 
     document.getElementById('btn-transform').addEventListener('click', () => {
+      if (!gameStarted) return;
       unlockAudio();
       if (isTransforming) return;
       stopNitroSound();
@@ -865,6 +947,11 @@
 
       if (isTransforming) return;
 
+      if (!gameStarted) {
+        renderRoadAndCoins(dt, 0);
+        return;
+      }
+
       const steerSpeed = isMech ? 1.5 : 1.9;
       let tilt = 0;
       if (moveLeft) {
@@ -897,7 +984,6 @@
       const playerScreenX = 50 + playerX * 36;
       playerEl.style.left = `${playerScreenX}%`;
 
-      // 超跑模式才套用轉彎傾斜（機甲模式讓 CSS mechWalk 動畫接管搖擺）
       if (!isMech) {
         playerImg.style.transform = `rotate(${tilt}deg)`;
       } else {
