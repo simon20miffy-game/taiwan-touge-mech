@@ -18,7 +18,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #111;
+      background-color: #1b2229;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       color: #fff;
       touch-action: manipulation;
@@ -30,16 +30,16 @@
       height: 100vh;
       height: 100dvh;
       overflow: hidden;
-      background: #1a2433;
+      background: #2b333a;
     }
 
-    /* 上半部：武嶺遠山與雲海（平穩不晃動，僅隨彎道微微平移） */
+    /* 上半部：只保留武嶺的天空、雲海與山脈（把原圖下方的馬路與護欄裁切隱藏） */
     #sky-layer {
       position: absolute;
       top: 0;
       left: -10%;
       width: 120%;
-      height: 54%;
+      height: 52%;
       z-index: 1;
       overflow: hidden;
       will-change: transform;
@@ -47,30 +47,32 @@
 
     #bg-image {
       width: 100%;
-      height: 145%;
+      height: 185%;
       object-fit: cover;
-      object-position: center 22%;
-      filter: brightness(0.95) saturate(1.05);
+      /* 專注取上半部的山巒與雲海，避開原圖底部的柏油路 */
+      object-position: center 4%;
+      filter: brightness(0.92) contrast(0.96) saturate(0.88);
     }
 
-    /* 遠景地平線柔焦銜接霧氣 */
+    /* 地平線雲海銜接層（讓遠山自然融入動態賽道） */
     #horizon-fog {
       position: absolute;
-      top: 40%;
+      top: 34%;
       left: 0;
       width: 100%;
-      height: 18%;
+      height: 20%;
       z-index: 2;
       pointer-events: none;
       background: linear-gradient(
         to bottom,
-        rgba(210, 222, 232, 0) 0%,
-        rgba(180, 194, 204, 0.55) 60%,
-        rgba(58, 62, 68, 0.9) 100%
+        rgba(195, 206, 214, 0) 0%,
+        rgba(170, 182, 188, 0.52) 55%,
+        rgba(64, 72, 62, 0.96) 92%,
+        rgba(56, 63, 54, 1) 100%
       );
     }
 
-    /* 3D 透視動態柏油路與山道護欄 Canvas */
+    /* 3D 透視動態柏油路與護欄 */
     #road-canvas {
       position: absolute;
       inset: 0;
@@ -80,7 +82,7 @@
       pointer-events: none;
     }
 
-    /* 氮氣速度線（僅在衝刺時浮現） */
+    /* 氮氣速度線 */
     #speed-lines {
       position: absolute;
       inset: 0;
@@ -90,24 +92,24 @@
       background: repeating-radial-gradient(
         circle at 50% 48%,
         transparent 0,
-        transparent 20px,
-        rgba(255, 255, 255, 0.16) 21px,
-        transparent 23px
+        transparent 22px,
+        rgba(255, 255, 255, 0.14) 23px,
+        transparent 25px
       );
       transition: opacity 0.2s ease;
     }
 
     .nitro-active #speed-lines {
-      opacity: 0.9;
-      animation: pulseLines 0.22s infinite linear;
+      opacity: 0.85;
+      animation: pulseLines 0.24s infinite linear;
     }
 
     @keyframes pulseLines {
       0% { transform: scale(1); }
-      100% { transform: scale(1.12); }
+      100% { transform: scale(1.1); }
     }
 
-    /* 吃到金幣的飄浮加分字樣 */
+    /* 飄浮加分字樣 */
     .floating-text {
       position: absolute;
       z-index: 7;
@@ -130,31 +132,31 @@
       bottom: calc(102px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      width: 152px;
-      height: 152px;
+      width: 150px;
+      height: 150px;
       z-index: 6;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      transition: width 0.25s ease, height 0.25s ease;
+      transition: width 0.22s ease, height 0.22s ease;
       pointer-events: none;
     }
 
     #player.mech-mode {
-      width: 196px;
-      height: 196px;
+      width: 192px;
+      height: 192px;
     }
 
     #player img {
       width: 100%;
       height: 100%;
       object-fit: contain;
-      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.7));
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.65));
       transition: transform 0.1s ease;
     }
 
     .nitro-active #player img {
-      filter: drop-shadow(0 0 18px rgba(255, 140, 0, 0.95));
+      filter: drop-shadow(0 0 18px rgba(255, 140, 0, 0.9));
     }
 
     /* 頂部儀表板 HUD */
@@ -284,17 +286,13 @@
 </head>
 <body>
   <div id="game-container">
-    <!-- 上半部武嶺遠山風景（平穩不晃動） -->
     <div id="sky-layer">
       <img id="bg-image" src="https://raw.githubusercontent.com/simon20miffy-game/taiwan-touge-mech/refs/heads/main/%E2%80%8Bbg_wuling.jpg" alt="Wuling Touge Background" />
     </div>
     <div id="horizon-fog"></div>
-
-    <!-- 下半部真正往前滾動的 3D 透視柏油山道＋護欄＋金幣 -->
     <canvas id="road-canvas"></canvas>
     <div id="speed-lines"></div>
 
-    <!-- 頂部 HUD -->
     <div id="hud">
       <div class="hud-box">
         <div class="hud-label">SPEED</div>
@@ -310,12 +308,10 @@
       </div>
     </div>
 
-    <!-- 玩家角色 -->
     <div id="player">
       <img id="player-img" src="./car_rear.png" alt="Player" />
     </div>
 
-    <!-- 底部操作按鈕 -->
     <div id="controls">
       <button class="ctrl-btn" id="btn-left">◀ 左轉</button>
       <button class="ctrl-btn" id="btn-transform">🤖 機甲變身</button>
@@ -323,7 +319,6 @@
       <button class="ctrl-btn" id="btn-right">右轉 ▶</button>
     </div>
 
-    <!-- 變身影片播放層 -->
     <div id="video-overlay">
       <video id="transform-video" src="./transform.mp4" playsinline webkit-playsinline preload="auto"></video>
       <button id="skip-video-btn">略過 ⏭</button>
@@ -357,21 +352,22 @@
     let moveLeft = false;
     let moveRight = false;
 
-    let playerX = 0; // 車輛在路面上的相對橫向位置 (-1 ~ 1)
+    let playerX = 0;
     let baseSpeed = 135;
-    let trackPos = 0; // 賽道前進距離
-    let curve = 0; // 當前彎道弧度
+    let trackPos = 0;
+    let curve = 0;
     let targetCurve = 0;
     let curveTimer = 0;
     let skyOffset = 0;
 
     let score = 0;
     let coinsCollected = 0;
-    let coins = []; // { lane: -0.7~0.7, z: 0(遠)~1(近) }
+    let coins = [];
     let coinSpawnTimer = 0;
     let lastFrameTime = performance.now();
+    let rafId = null;
 
-    // 音效合成器 (Web Audio API)
+    // 音效合成器
     let audioCtx = null;
     function unlockAudio() {
       if (!audioCtx) {
@@ -379,7 +375,7 @@
         if (AudioContext) audioCtx = new AudioContext();
       }
       if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
+        audioCtx.resume().catch(() => {});
       }
     }
 
@@ -409,45 +405,41 @@
       setTimeout(() => el.remove(), 700);
     }
 
-    // 3D 透視路面計算：z 從 0（遠方地平線）到 1（鏡頭底部）
+    // 3D 透視計算
     function projectRoad(z, w, h) {
-      const horizonY = h * 0.52;
-      const p = Math.pow(z, 2.2); // 透視深度曲線
+      const horizonY = h * 0.50;
+      const p = Math.pow(z, 2.15);
       const y = horizonY + p * (h - horizonY);
-      const roadHalfWidth = (w * 0.04) + p * (w * 0.54);
-      // 彎道偏移 + 玩家轉向視角
-      const centerX = w * 0.5 + curve * Math.pow(1 - z, 1.8) * (w * 0.34) - playerX * p * (w * 0.14);
+      const roadHalfWidth = (w * 0.035) + p * (w * 0.55);
+      const centerX = w * 0.5 + curve * Math.pow(1 - z, 1.75) * (w * 0.34) - playerX * p * (w * 0.14);
       return { x: centerX, y, halfW: roadHalfWidth, scale: p };
     }
 
-    // 繪製真正的動態 3D 山道與金幣
+    // 繪製與武嶺色調融合的 3D 動態柏油路與金幣
     function renderRoadAndCoins(dt, speedNorm) {
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      const horizonY = h * 0.52;
-      const segments = 46;
+      const segments = 44;
 
-      // 由遠到近逐段畫出柏油路、山壁草地、護欄與標線
       for (let i = 0; i < segments; i++) {
         const z1 = i / segments;
         const z2 = (i + 1) / segments;
         const r1 = projectRoad(z1, w, h);
         const r2 = projectRoad(z2, w, h);
 
-        // 計算前進條紋動畫
         const stripeIndex = Math.floor((z1 * 14) - trackPos * 8);
         const isDarkStripe = Math.abs(stripeIndex) % 2 === 0;
 
-        // 兩側高山草坡 / 碎石邊坡
-        ctx.fillStyle = isDarkStripe ? '#3e4d3a' : '#354332';
+        // 柔和低飽和高山箭竹草坡（貼合合歡山色溫）
+        ctx.fillStyle = isDarkStripe ? '#3e4738' : '#363f31';
         ctx.fillRect(0, r1.y, w, Math.ceil(r2.y - r1.y + 1));
 
-        // 路肩緩衝帶（紅白或灰白交替）
-        const shoulder1 = r1.halfW * 1.13;
-        const shoulder2 = r2.halfW * 1.13;
-        ctx.fillStyle = isDarkStripe ? '#c9ced6' : '#58606b';
+        // 霧面路肩
+        const shoulder1 = r1.halfW * 1.12;
+        const shoulder2 = r2.halfW * 1.12;
+        ctx.fillStyle = isDarkStripe ? '#70777e' : '#585f66';
         ctx.beginPath();
         ctx.moveTo(r1.x - shoulder1, r1.y);
         ctx.lineTo(r1.x + shoulder1, r1.y);
@@ -456,8 +448,8 @@
         ctx.closePath();
         ctx.fill();
 
-        // 深灰柏油路面
-        ctx.fillStyle = isDarkStripe ? '#3b3f47' : '#32363d';
+        // 寫實深灰柏油路
+        ctx.fillStyle = isDarkStripe ? '#43484f' : '#3b4046';
         ctx.beginPath();
         ctx.moveTo(r1.x - r1.halfW, r1.y);
         ctx.lineTo(r1.x + r1.halfW, r1.y);
@@ -466,11 +458,10 @@
         ctx.closePath();
         ctx.fill();
 
-        // 兩側白色邊線
-        const lineW1 = Math.max(1, r1.halfW * 0.035);
-        const lineW2 = Math.max(1, r2.halfW * 0.035);
-        ctx.fillStyle = 'rgba(245, 245, 245, 0.9)';
-        // 左邊線
+        // 白色邊線
+        const lineW1 = Math.max(1, r1.halfW * 0.032);
+        const lineW2 = Math.max(1, r2.halfW * 0.032);
+        ctx.fillStyle = 'rgba(235, 238, 240, 0.78)';
         ctx.beginPath();
         ctx.moveTo(r1.x - r1.halfW * 0.96, r1.y);
         ctx.lineTo(r1.x - r1.halfW * 0.96 + lineW1, r1.y);
@@ -478,7 +469,7 @@
         ctx.lineTo(r2.x - r2.halfW * 0.96, r2.y + 1);
         ctx.closePath();
         ctx.fill();
-        // 右邊線
+
         ctx.beginPath();
         ctx.moveTo(r1.x + r1.halfW * 0.96 - lineW1, r1.y);
         ctx.lineTo(r1.x + r1.halfW * 0.96, r1.y);
@@ -487,14 +478,13 @@
         ctx.closePath();
         ctx.fill();
 
-        // 中央雙黃線（間隔呈現前進速度感）
+        // 中央雙黃線
         if (isDarkStripe) {
-          const yw1 = Math.max(1, r1.halfW * 0.025);
-          const yw2 = Math.max(1, r2.halfW * 0.025);
+          const yw1 = Math.max(1, r1.halfW * 0.022);
+          const yw2 = Math.max(1, r2.halfW * 0.022);
           const gap1 = Math.max(1, r1.halfW * 0.02);
           const gap2 = Math.max(1, r2.halfW * 0.02);
-          ctx.fillStyle = '#f4c531';
-          // 左黃線
+          ctx.fillStyle = 'rgba(229, 184, 58, 0.9)';
           ctx.beginPath();
           ctx.moveTo(r1.x - gap1 - yw1, r1.y);
           ctx.lineTo(r1.x - gap1, r1.y);
@@ -502,7 +492,7 @@
           ctx.lineTo(r2.x - gap2 - yw2, r2.y + 1);
           ctx.closePath();
           ctx.fill();
-          // 右黃線
+
           ctx.beginPath();
           ctx.moveTo(r1.x + gap1, r1.y);
           ctx.lineTo(r1.x + gap1 + yw1, r1.y);
@@ -512,23 +502,20 @@
           ctx.fill();
         }
 
-        // 山道金屬護欄柱（每 4 格畫一根，增強速度感）
-        if (Math.abs(stripeIndex) % 4 === 0 && z2 > 0.12) {
-          const postH = Math.max(4, r2.halfW * 0.16);
-          const postW = Math.max(2, r2.halfW * 0.032);
-          ctx.fillStyle = '#d8dde3';
-          // 左護欄柱
+        // 柔和金屬護欄柱
+        if (Math.abs(stripeIndex) % 4 === 0 && z2 > 0.14) {
+          const postH = Math.max(4, r2.halfW * 0.15);
+          const postW = Math.max(2, r2.halfW * 0.028);
+          ctx.fillStyle = '#b4bcc2';
           ctx.fillRect(r2.x - shoulder2 - postW * 0.5, r2.y - postH, postW, postH);
-          // 右護欄柱
           ctx.fillRect(r2.x + shoulder2 - postW * 0.5, r2.y - postH, postW, postH);
-          // 反光貼紙
-          ctx.fillStyle = '#ff9800';
-          ctx.fillRect(r2.x - shoulder2 - postW * 0.5, r2.y - postH + 2, postW, Math.max(2, postH * 0.22));
-          ctx.fillRect(r2.x + shoulder2 - postW * 0.5, r2.y - postH + 2, postW, Math.max(2, postH * 0.22));
+          ctx.fillStyle = '#e69528';
+          ctx.fillRect(r2.x - shoulder2 - postW * 0.5, r2.y - postH + 2, postW, Math.max(2, postH * 0.2));
+          ctx.fillRect(r2.x + shoulder2 - postW * 0.5, r2.y - postH + 2, postW, Math.max(2, postH * 0.2));
         }
       }
 
-      // 繪製並更新貼合 3D 賽道的金幣
+      // 繪製金幣
       const playerRect = playerEl.getBoundingClientRect();
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
@@ -544,13 +531,11 @@
         const radius = Math.max(4, proj.halfW * 0.11);
         const cy = proj.y - radius * 1.15;
 
-        // 地面陰影
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
         ctx.beginPath();
-        ctx.ellipse(cx, proj.y, radius * 0.85, radius * 0.28, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, proj.y, radius * 0.85, radius * 0.26, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // 金幣本體
         const grad = ctx.createRadialGradient(cx - radius * 0.3, cy - radius * 0.3, radius * 0.1, cx, cy, radius);
         grad.addColorStop(0, '#fff7b0');
         grad.addColorStop(0.55, '#ffd23f');
@@ -564,7 +549,6 @@
         ctx.lineWidth = Math.max(1.5, radius * 0.14);
         ctx.stroke();
 
-        // $ 符號
         if (radius > 10) {
           ctx.fillStyle = '#8a4b00';
           ctx.font = `900 ${Math.round(radius * 1.1)}px sans-serif`;
@@ -573,7 +557,6 @@
           ctx.fillText('$', cx, cy + 1);
         }
 
-        // 碰撞檢測（當金幣靠近車身位置）
         if (c.z > 0.72 && c.z < 0.96) {
           const hit = (
             cx + radius > playerRect.left + 14 &&
@@ -646,15 +629,29 @@
       }
     });
 
+    // 安全恢復遊戲迴圈（徹底修正變身後當機卡住 Bug）
+    function ensureLoopRunning() {
+      lastFrameTime = performance.now();
+      if (!rafId) {
+        rafId = requestAnimationFrame(gameLoop);
+      }
+    }
+
     function finishTransform() {
+      if (!isTransforming) return;
       videoOverlay.classList.remove('active');
-      transformVideo.pause();
-      transformVideo.currentTime = 0;
+      try {
+        transformVideo.pause();
+        transformVideo.currentTime = 0;
+      } catch (e) {}
+
       isMech = !isMech;
       playerImg.src = isMech ? './mech_rear.png' : './car_rear.png';
       playerEl.classList.toggle('mech-mode', isMech);
       document.getElementById('btn-transform').textContent = isMech ? '🏎️ 變回超跑' : '🤖 機甲變身';
+
       isTransforming = false;
+      ensureLoopRunning();
     }
 
     document.getElementById('btn-transform').addEventListener('click', () => {
@@ -669,6 +666,10 @@
         if (playPromise !== undefined) {
           playPromise.catch(() => finishTransform());
         }
+        // 安全保險：避免影片異常卡住
+        setTimeout(() => {
+          if (isTransforming && transformVideo.paused) finishTransform();
+        }, 12000);
       } else {
         finishTransform();
       }
@@ -676,71 +677,67 @@
 
     transformVideo.addEventListener('ended', finishTransform);
     document.getElementById('skip-video-btn').addEventListener('click', finishTransform);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) ensureLoopRunning();
+    });
 
     function gameLoop(now) {
-      const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+      rafId = requestAnimationFrame(gameLoop);
+      const dt = Math.min(Math.max((now - lastFrameTime) / 1000, 0), 0.05);
       lastFrameTime = now;
 
-      if (!isTransforming) {
-        // 左右操控
-        const steerSpeed = isMech ? 1.5 : 1.9;
-        let tilt = 0;
-        if (moveLeft) {
-          playerX -= steerSpeed * dt;
-          tilt = -6;
-        }
-        if (moveRight) {
-          playerX += steerSpeed * dt;
-          tilt = 6;
-        }
-        playerX = Math.max(-0.88, Math.min(0.88, playerX));
+      if (isTransforming) return;
 
-        // 彎道隨機變化（像真實山路一樣左右彎）
-        curveTimer -= dt;
-        if (curveTimer <= 0) {
-          const choices = [-0.85, -0.45, 0, 0.45, 0.85];
-          targetCurve = choices[Math.floor(Math.random() * choices.length)];
-          curveTimer = 2.6 + Math.random() * 2.4;
-        }
-        curve += (targetCurve - curve) * Math.min(1, dt * 1.1);
+      const steerSpeed = isMech ? 1.5 : 1.9;
+      let tilt = 0;
+      if (moveLeft) {
+        playerX -= steerSpeed * dt;
+        tilt = -6;
+      }
+      if (moveRight) {
+        playerX += steerSpeed * dt;
+        tilt = 6;
+      }
+      playerX = Math.max(-0.88, Math.min(0.88, playerX));
 
-        // 更新車速與分數
-        const targetSpeed = nitroActive ? (isMech ? 260 : 320) : (isMech ? 140 : 168);
-        baseSpeed += (targetSpeed - baseSpeed) * Math.min(1, dt * 4);
-        const speedNorm = baseSpeed / 320;
-        trackPos += dt * (0.8 + speedNorm * 2.1);
+      curveTimer -= dt;
+      if (curveTimer <= 0) {
+        const choices = [-0.8, -0.4, 0, 0.4, 0.8];
+        targetCurve = choices[Math.floor(Math.random() * choices.length)];
+        curveTimer = 2.6 + Math.random() * 2.4;
+      }
+      curve += (targetCurve - curve) * Math.min(1, dt * 1.1);
 
-        speedEl.textContent = Math.round(baseSpeed);
-        score += baseSpeed * dt * 0.16;
-        scoreEl.textContent = Math.floor(score);
+      const targetSpeed = nitroActive ? (isMech ? 260 : 320) : (isMech ? 140 : 168);
+      baseSpeed += (targetSpeed - baseSpeed) * Math.min(1, dt * 4);
+      const speedNorm = baseSpeed / 320;
+      trackPos += dt * (0.8 + speedNorm * 2.1);
 
-        // 更新主角畫面位置與過彎傾斜
-        const playerScreenX = 50 + playerX * 36;
-        playerEl.style.left = `${playerScreenX}%`;
-        playerImg.style.transform = `rotate(${tilt}deg)`;
+      speedEl.textContent = Math.round(baseSpeed);
+      score += baseSpeed * dt * 0.16;
+      scoreEl.textContent = Math.floor(score);
 
-        // 遠景山道平滑平移（無任何抖動）
-        skyOffset += curve * dt * speedNorm * 14;
-        const clampedSky = Math.max(-8, Math.min(8, Math.sin(skyOffset * 0.35) * 6 - playerX * 2.5));
-        skyLayer.style.transform = `translate3d(${clampedSky}%, 0, 0)`;
+      const playerScreenX = 50 + playerX * 36;
+      playerEl.style.left = `${playerScreenX}%`;
+      playerImg.style.transform = `rotate(${tilt}deg)`;
 
-        // 定時產生貼合車道的金幣
-        coinSpawnTimer -= dt;
-        if (coinSpawnTimer <= 0) {
-          coins.push({
-            lane: (Math.random() - 0.5) * 1.35,
-            z: 0.02
-          });
-          coinSpawnTimer = nitroActive ? 0.5 : 0.82;
-        }
+      skyOffset += curve * dt * speedNorm * 14;
+      const clampedSky = Math.max(-8, Math.min(8, Math.sin(skyOffset * 0.35) * 6 - playerX * 2.5));
+      skyLayer.style.transform = `translate3d(${clampedSky}%, 0, 0)`;
 
-        renderRoadAndCoins(dt, speedNorm);
+      coinSpawnTimer -= dt;
+      if (coinSpawnTimer <= 0) {
+        coins.push({
+          lane: (Math.random() - 0.5) * 1.35,
+          z: 0.02
+        });
+        coinSpawnTimer = nitroActive ? 0.5 : 0.82;
       }
 
-      requestAnimationFrame(gameLoop);
+      renderRoadAndCoins(dt, speedNorm);
     }
 
-    requestAnimationFrame(gameLoop);
+    rafId = requestAnimationFrame(gameLoop);
   </script>
 </body>
 </html>
