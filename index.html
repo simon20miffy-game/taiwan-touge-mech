@@ -33,7 +33,6 @@
       background: #2b333a;
     }
 
-    /* 上半部：只保留武嶺的天空、雲海與山脈（把原圖下方的馬路與護欄裁切隱藏） */
     #sky-layer {
       position: absolute;
       top: 0;
@@ -49,12 +48,10 @@
       width: 100%;
       height: 185%;
       object-fit: cover;
-      /* 專注取上半部的山巒與雲海，避開原圖底部的柏油路 */
       object-position: center 4%;
       filter: brightness(0.92) contrast(0.96) saturate(0.88);
     }
 
-    /* 地平線雲海銜接層（讓遠山自然融入動態賽道） */
     #horizon-fog {
       position: absolute;
       top: 34%;
@@ -72,7 +69,6 @@
       );
     }
 
-    /* 3D 透視動態柏油路與護欄 */
     #road-canvas {
       position: absolute;
       inset: 0;
@@ -82,7 +78,6 @@
       pointer-events: none;
     }
 
-    /* 氮氣速度線 */
     #speed-lines {
       position: absolute;
       inset: 0;
@@ -109,7 +104,6 @@
       100% { transform: scale(1.1); }
     }
 
-    /* 飄浮加分字樣 */
     .floating-text {
       position: absolute;
       z-index: 7;
@@ -126,7 +120,6 @@
       100% { opacity: 0; transform: translate(-50%, -56px) scale(1.25); }
     }
 
-    /* 主角（超跑 / 機甲） */
     #player {
       position: absolute;
       bottom: calc(102px + env(safe-area-inset-bottom));
@@ -159,7 +152,6 @@
       filter: drop-shadow(0 0 18px rgba(255, 140, 0, 0.9));
     }
 
-    /* 頂部儀表板 HUD */
     #hud {
       position: absolute;
       top: calc(14px + env(safe-area-inset-top));
@@ -179,7 +171,7 @@
       -webkit-backdrop-filter: blur(8px);
       border-radius: 14px;
       padding: 8px 14px;
-      min-width: 102px;
+      min-width: 96px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
 
@@ -191,7 +183,7 @@
     }
 
     .hud-value {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
       color: #fff;
       font-variant-numeric: tabular-nums;
@@ -202,7 +194,24 @@
       color: #ffd23f;
     }
 
-    /* 底部操作按鈕列 */
+    /* 音樂開關按鈕 */
+    #btn-audio {
+      position: absolute;
+      top: calc(84px + env(safe-area-inset-top));
+      right: 14px;
+      z-index: 9;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 18, 25, 0.75);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+    }
+
     #controls {
       position: absolute;
       bottom: calc(16px + env(safe-area-inset-bottom));
@@ -247,7 +256,6 @@
       border-color: rgba(140, 220, 255, 0.85);
     }
 
-    /* 變身動畫全螢幕遮罩 */
     #video-overlay {
       position: fixed;
       inset: 0;
@@ -308,6 +316,8 @@
       </div>
     </div>
 
+    <button id="btn-audio">🔊 音樂開</button>
+
     <div id="player">
       <img id="player-img" src="./car_rear.png" alt="Player" />
     </div>
@@ -335,6 +345,7 @@
     const coinEl = document.getElementById('coin-val');
     const videoOverlay = document.getElementById('video-overlay');
     const transformVideo = document.getElementById('transform-video');
+    const btnAudio = document.getElementById('btn-audio');
     const canvas = document.getElementById('road-canvas');
     const ctx = canvas.getContext('2d');
 
@@ -367,8 +378,18 @@
     let lastFrameTime = performance.now();
     let rafId = null;
 
-    // 音效合成器
+    // ======== Web Audio API 音樂 & 音效系統 ========
     let audioCtx = null;
+    let audioEnabled = true;
+    let bgmTimer = null;
+    let bgmStep = 0;
+    let nitroOsc = null;
+    let nitroGain = null;
+
+    // 熱血賽車合成器音階 (Hz)
+    const bassNotes = [110, 110, 146.83, 110, 130.81, 130.81, 164.81, 130.81]; // A2 / D3 / C3 / E3
+    const leadNotes = [440, 0, 523.25, 493.88, 392, 0, 440, 329.63];
+
     function unlockAudio() {
       if (!audioCtx) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -377,10 +398,99 @@
       if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
       }
+      if (audioEnabled && audioCtx && !bgmTimer) {
+        startBGM();
+      }
+    }
+
+    function playNote(freq, duration, type, volume) {
+      if (!audioCtx || !audioEnabled || freq <= 0) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function bgmTick() {
+      if (!audioEnabled || !audioCtx || isTransforming) {
+        bgmTimer = setTimeout(bgmTick, 250);
+        return;
+      }
+      const bassFreq = bassNotes[bgmStep % bassNotes.length];
+      const leadFreq = leadNotes[bgmStep % leadNotes.length];
+
+      // 節奏貝斯
+      playNote(bassFreq, 0.14, 'sawtooth', 0.045);
+      // 主旋律
+      if (leadFreq > 0) {
+        playNote(leadFreq, 0.18, 'triangle', 0.035);
+      }
+
+      bgmStep++;
+      // 按氮氣衝刺時背景音樂自動加快節奏！
+      const tempoMs = nitroActive ? 135 : 195;
+      bgmTimer = setTimeout(bgmTick, tempoMs);
+    }
+
+    function startBGM() {
+      if (bgmTimer) return;
+      bgmTick();
+    }
+
+    function stopBGM() {
+      if (bgmTimer) {
+        clearTimeout(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    // 氮氣衝刺專屬渦輪噴射音效
+    function startNitroSound() {
+      if (!audioCtx || !audioEnabled) return;
+      if (nitroOsc) return;
+      const now = audioCtx.currentTime;
+      nitroOsc = audioCtx.createOscillator();
+      nitroGain = audioCtx.createGain();
+      nitroOsc.type = 'sawtooth';
+      nitroOsc.frequency.setValueAtTime(95, now);
+      nitroOsc.frequency.exponentialRampToValueAtTime(240, now + 0.35);
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(520, now);
+      filter.frequency.exponentialRampToValueAtTime(1400, now + 0.4);
+
+      nitroGain.gain.setValueAtTime(0.01, now);
+      nitroGain.gain.linearRampToValueAtTime(0.09, now + 0.15);
+
+      nitroOsc.connect(filter);
+      filter.connect(nitroGain);
+      nitroGain.connect(audioCtx.destination);
+      nitroOsc.start(now);
+    }
+
+    function stopNitroSound() {
+      if (!nitroOsc || !nitroGain || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      try {
+        nitroGain.gain.cancelScheduledValues(now);
+        nitroGain.gain.setValueAtTime(nitroGain.gain.value, now);
+        nitroGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        nitroOsc.stop(now + 0.2);
+      } catch (e) {}
+      nitroOsc = null;
+      nitroGain = null;
     }
 
     function playCoinSound() {
-      if (!audioCtx) return;
+      if (!audioCtx || !audioEnabled) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -395,6 +505,17 @@
       osc.stop(now + 0.29);
     }
 
+    btnAudio.addEventListener('click', () => {
+      audioEnabled = !audioEnabled;
+      btnAudio.textContent = audioEnabled ? '🔊 音樂開' : '🔇 音樂關';
+      if (audioEnabled) {
+        unlockAudio();
+      } else {
+        stopBGM();
+        stopNitroSound();
+      }
+    });
+
     function showFloatingText(x, y, text) {
       const el = document.createElement('div');
       el.className = 'floating-text';
@@ -405,7 +526,6 @@
       setTimeout(() => el.remove(), 700);
     }
 
-    // 3D 透視計算
     function projectRoad(z, w, h) {
       const horizonY = h * 0.50;
       const p = Math.pow(z, 2.15);
@@ -415,7 +535,6 @@
       return { x: centerX, y, halfW: roadHalfWidth, scale: p };
     }
 
-    // 繪製與武嶺色調融合的 3D 動態柏油路與金幣
     function renderRoadAndCoins(dt, speedNorm) {
       const w = canvas.width;
       const h = canvas.height;
@@ -432,11 +551,9 @@
         const stripeIndex = Math.floor((z1 * 14) - trackPos * 8);
         const isDarkStripe = Math.abs(stripeIndex) % 2 === 0;
 
-        // 柔和低飽和高山箭竹草坡（貼合合歡山色溫）
         ctx.fillStyle = isDarkStripe ? '#3e4738' : '#363f31';
         ctx.fillRect(0, r1.y, w, Math.ceil(r2.y - r1.y + 1));
 
-        // 霧面路肩
         const shoulder1 = r1.halfW * 1.12;
         const shoulder2 = r2.halfW * 1.12;
         ctx.fillStyle = isDarkStripe ? '#70777e' : '#585f66';
@@ -448,7 +565,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // 寫實深灰柏油路
         ctx.fillStyle = isDarkStripe ? '#43484f' : '#3b4046';
         ctx.beginPath();
         ctx.moveTo(r1.x - r1.halfW, r1.y);
@@ -458,7 +574,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // 白色邊線
         const lineW1 = Math.max(1, r1.halfW * 0.032);
         const lineW2 = Math.max(1, r2.halfW * 0.032);
         ctx.fillStyle = 'rgba(235, 238, 240, 0.78)';
@@ -478,7 +593,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // 中央雙黃線
         if (isDarkStripe) {
           const yw1 = Math.max(1, r1.halfW * 0.022);
           const yw2 = Math.max(1, r2.halfW * 0.022);
@@ -502,7 +616,6 @@
           ctx.fill();
         }
 
-        // 柔和金屬護欄柱
         if (Math.abs(stripeIndex) % 4 === 0 && z2 > 0.14) {
           const postH = Math.max(4, r2.halfW * 0.15);
           const postW = Math.max(2, r2.halfW * 0.028);
@@ -515,7 +628,6 @@
         }
       }
 
-      // 繪製金幣
       const playerRect = playerEl.getBoundingClientRect();
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
@@ -577,7 +689,6 @@
       }
     }
 
-    // 控制綁定
     function bindHold(btnId, onDown, onUp) {
       const btn = document.getElementById(btnId);
       const start = (e) => {
@@ -604,10 +715,12 @@
       () => {
         nitroActive = true;
         gameContainer.classList.add('nitro-active');
+        startNitroSound();
       },
       () => {
         nitroActive = false;
         gameContainer.classList.remove('nitro-active');
+        stopNitroSound();
       }
     );
 
@@ -615,9 +728,10 @@
       unlockAudio();
       if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft = true;
       if (e.key === 'ArrowRight' || e.key === 'd') moveRight = true;
-      if (e.key === ' ') {
+      if (e.key === ' ' && !nitroActive) {
         nitroActive = true;
         gameContainer.classList.add('nitro-active');
+        startNitroSound();
       }
     });
     window.addEventListener('keyup', (e) => {
@@ -626,10 +740,10 @@
       if (e.key === ' ') {
         nitroActive = false;
         gameContainer.classList.remove('nitro-active');
+        stopNitroSound();
       }
     });
 
-    // 安全恢復遊戲迴圈（徹底修正變身後當機卡住 Bug）
     function ensureLoopRunning() {
       lastFrameTime = performance.now();
       if (!rafId) {
@@ -657,6 +771,7 @@
     document.getElementById('btn-transform').addEventListener('click', () => {
       unlockAudio();
       if (isTransforming) return;
+      stopNitroSound();
       isTransforming = true;
 
       if (!isMech) {
@@ -666,7 +781,6 @@
         if (playPromise !== undefined) {
           playPromise.catch(() => finishTransform());
         }
-        // 安全保險：避免影片異常卡住
         setTimeout(() => {
           if (isTransforming && transformVideo.paused) finishTransform();
         }, 12000);
