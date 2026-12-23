@@ -528,7 +528,7 @@
 <body>
   <div id="game-container">
     <div id="sky-layer">
-      <img id="bg-image" src="./bg_wuling.jpg?v=2" alt="Taiwan Road Background" />
+      <img id="bg-image" src="https://raw.githubusercontent.com/simon20miffy-game/taiwan-touge-mech/refs/heads/main/%E2%80%8Bbg_wuling.jpg" alt="Taiwan Road Background" />
     </div>
     <div id="horizon-fog"></div>
     <canvas id="road-canvas"></canvas>
@@ -625,11 +625,11 @@
     const canvas = document.getElementById('road-canvas');
     const ctx = canvas.getContext('2d');
 
-    // 三條賽道設定（加上 ?v=2 避免瀏覽器快取舊圖）
+    // 三條賽道設定（已修正武嶺隱藏字元路徑及東海岸/鵝鑾鼻圖片對應）
     const TRACKS = {
       wuling: {
         name: '武嶺山道',
-        img: './bg_wuling.jpg?v=2',
+        img: 'https://raw.githubusercontent.com/simon20miffy-game/taiwan-touge-mech/refs/heads/main/%E2%80%8Bbg_wuling.jpg',
         grassDark: '#3e4738',
         grassLight: '#363f31',
         fog: 'linear-gradient(to bottom, rgba(195,206,214,0) 0%, rgba(170,182,188,0.52) 55%, rgba(62,71,56,0.96) 92%, rgba(54,63,49,1) 100%)',
@@ -637,7 +637,7 @@
       },
       eastcoast: {
         name: '東海岸公路',
-        img: './bg_eastcoast.jpg?v=2',
+        img: './bg_kenting.jpg?v=3',
         grassDark: '#2f6a7a',
         grassLight: '#285b69',
         fog: 'linear-gradient(to bottom, rgba(185,220,235,0) 0%, rgba(120,175,195,0.48) 55%, rgba(47,106,122,0.95) 92%, rgba(40,91,105,1) 100%)',
@@ -645,7 +645,7 @@
       },
       kenting: {
         name: '墾丁鵝鑾鼻',
-        img: './bg_kenting.jpg?v=2',
+        img: './bg_eastcoast.jpg?v=3',
         grassDark: '#4d7c3f',
         grassLight: '#436e37',
         fog: 'linear-gradient(to bottom, rgba(190,225,245,0) 0%, rgba(140,190,150,0.45) 55%, rgba(77,124,63,0.95) 92%, rgba(67,110,55,1) 100%)',
