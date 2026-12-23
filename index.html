@@ -815,8 +815,8 @@
 
         if (c.z > 0.72 && c.z < 0.96) {
           const hit = (
-            cx + radius > playerRect.left + 14 &&
-            cx - radius < playerRect.right - 14 &&
+            cx + radius > playerRect.left + 26 &&
+            cx - radius < playerRect.right - 26 &&
             cy + radius > playerRect.top + 14 &&
             cy - radius < playerRect.bottom - 14
           );
@@ -996,7 +996,7 @@
       coinSpawnTimer -= dt;
       if (coinSpawnTimer <= 0) {
         coins.push({
-          lane: (Math.random() - 0.5) * 1.35,
+          lane: (Math.random() - 0.5) * 1.6,
           z: 0.02
         });
         coinSpawnTimer = nitroActive ? 0.5 : 0.82;
