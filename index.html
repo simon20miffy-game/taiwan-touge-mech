@@ -31,39 +31,89 @@
       height: 100dvh;
       overflow: hidden;
       background: #1a1d24;
+      perspective: 600px;
     }
 
-    /* 背景山景圖層（強制使用獨立 img 確保 GitHub Pages 穩定載入） */
-    #bg-image {
+    /* 背景山景外層：負責左右過彎視差與引擎震動 */
+    #bg-wrap {
       position: absolute;
-      inset: 0;
+      inset: -6%;
+      z-index: 1;
+      transform-origin: center 65%;
+      will-change: transform;
+    }
+
+    /* 背景山景圖層 */
+    #bg-image {
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: center bottom;
-      z-index: 1;
       filter: brightness(0.92);
-      transition: transform 0.2s ease, filter 0.3s ease;
+      transition: filter 0.3s ease;
+      animation: bgBreathe 6s ease-in-out infinite alternate;
     }
 
-    /* 氮氣衝刺時的背景動態感 */
+    @keyframes bgBreathe {
+      0% { transform: scale(1.02) translateY(0px); }
+      100% { transform: scale(1.09) translateY(-10px); }
+    }
+
+    /* 氮氣衝刺時的背景發光與對比 */
     .nitro-active #bg-image {
-      transform: scale(1.06);
-      filter: brightness(1.05) contrast(1.1);
+      filter: brightness(1.08) contrast(1.12) saturate(1.15);
+      animation: bgRush 0.45s ease-in-out infinite alternate;
     }
 
-    /* 輕微漸層暗角，讓上方 HUD 與道路上的金幣更清晰 */
+    @keyframes bgRush {
+      0% { transform: scale(1.09) translateY(-6px); }
+      100% { transform: scale(1.14) translateY(-12px); }
+    }
+
+    /* 半山腰動態飄動雲海／山嵐 */
+    #clouds {
+      position: absolute;
+      top: 12%;
+      left: -50%;
+      width: 200%;
+      height: 36%;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.38;
+      background:
+        radial-gradient(ellipse 35% 40% at 20% 50%, rgba(255,255,255,0.65) 0%, transparent 70%),
+        radial-gradient(ellipse 30% 35% at 55% 40%, rgba(240,248,255,0.55) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 45% at 85% 60%, rgba(255,255,255,0.5) 0%, transparent 70%);
+      animation: driftClouds 26s linear infinite;
+    }
+
+    @keyframes driftClouds {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(25%); }
+    }
+
+    /* 輕微漸層暗角 */
     #bg-overlay {
       position: absolute;
       inset: 0;
       z-index: 2;
       background: linear-gradient(
         to bottom,
-        rgba(0, 0, 0, 0.45) 0%,
-        rgba(0, 0, 0, 0.05) 35%,
-        rgba(0, 0, 0, 0.15) 75%,
-        rgba(0, 0, 0, 0.55) 100%
+        rgba(0, 0, 0, 0.42) 0%,
+        rgba(0, 0, 0, 0.04) 35%,
+        rgba(0, 0, 0, 0.14) 75%,
+        rgba(0, 0, 0, 0.52) 100%
       );
+      pointer-events: none;
+    }
+
+    /* 動態路面透視層（讓車道高速往前衝） */
+    #road-motion-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
       pointer-events: none;
     }
 
@@ -73,25 +123,25 @@
       inset: 0;
       z-index: 3;
       pointer-events: none;
-      opacity: 0;
+      opacity: 0.18;
       background: repeating-radial-gradient(
         circle at 50% 45%,
         transparent 0,
-        transparent 18px,
-        rgba(255, 255, 255, 0.14) 19px,
-        transparent 21px
+        transparent 22px,
+        rgba(255, 255, 255, 0.18) 23px,
+        transparent 25px
       );
       transition: opacity 0.2s ease;
     }
 
     .nitro-active #speed-lines {
-      opacity: 1;
-      animation: pulseLines 0.25s infinite linear;
+      opacity: 0.95;
+      animation: pulseLines 0.22s infinite linear;
     }
 
     @keyframes pulseLines {
       0% { transform: scale(1); }
-      100% { transform: scale(1.12); }
+      100% { transform: scale(1.14); }
     }
 
     /* 金幣層 */
@@ -165,6 +215,7 @@
       height: 100%;
       object-fit: contain;
       filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.65));
+      transition: transform 0.12s ease;
     }
 
     .nitro-active #player img {
@@ -298,9 +349,15 @@
 </head>
 <body>
   <div id="game-container">
-    <!-- 背景武嶺山道 -->
-    <img id="bg-image" src="https://raw.githubusercontent.com/simon20miffy-game/taiwan-touge-mech/refs/heads/main/%E2%80%8Bbg_wuling.jpg" alt="Wuling Touge Background" />
+    <!-- 背景武嶺山道（會跟著轉彎與車速動態平移/震動） -->
+    <div id="bg-wrap">
+      <img id="bg-image" src="https://raw.githubusercontent.com/simon20miffy-game/taiwan-touge-mech/refs/heads/main/%E2%80%8Bbg_wuling.jpg" alt="Wuling Touge Background" />
+    </div>
+    <!-- 飄動雲海 -->
+    <div id="clouds"></div>
     <div id="bg-overlay"></div>
+    <!-- 動態路面標線與速度流光 -->
+    <canvas id="road-motion-canvas"></canvas>
     <div id="speed-lines"></div>
 
     <!-- 金幣層 -->
@@ -344,6 +401,7 @@
 
   <script>
     const gameContainer = document.getElementById('game-container');
+    const bgWrap = document.getElementById('bg-wrap');
     const playerEl = document.getElementById('player');
     const playerImg = document.getElementById('player-img');
     const coinLayer = document.getElementById('coin-layer');
@@ -352,6 +410,15 @@
     const coinEl = document.getElementById('coin-val');
     const videoOverlay = document.getElementById('video-overlay');
     const transformVideo = document.getElementById('transform-video');
+    const canvas = document.getElementById('road-motion-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
 
     // 遊戲狀態
     let isMech = false;
@@ -360,15 +427,17 @@
     let moveLeft = false;
     let moveRight = false;
 
-    let playerXPercent = 50; // 水平位置百分比 (15% ~ 85%)
+    let playerXPercent = 50; // 水平位置百分比 (12% ~ 88%)
     let baseSpeed = 128;
     let score = 0;
     let coinsCollected = 0;
     let coins = [];
     let lastSpawnTime = 0;
     let lastFrameTime = performance.now();
+    let roadOffset = 0;
+    let shakeTime = 0;
 
-    // 音效合成器 (Web Audio API - 不需要額外 mp3 檔案)
+    // 音效合成器 (Web Audio API)
     let audioCtx = null;
     function unlockAudio() {
       if (!audioCtx) {
@@ -386,8 +455,8 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(987.77, now); // B5
-      osc.frequency.setValueAtTime(1318.51, now + 0.065); // E6
+      osc.frequency.setValueAtTime(987.77, now);
+      osc.frequency.setValueAtTime(1318.51, now + 0.065);
       gain.gain.setValueAtTime(0.18, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
       osc.connect(gain);
@@ -396,7 +465,6 @@
       osc.stop(now + 0.29);
     }
 
-    // 顯示 +100 飄浮文字
     function showFloatingText(x, y, text) {
       const el = document.createElement('div');
       el.className = 'floating-text';
@@ -407,16 +475,15 @@
       setTimeout(() => el.remove(), 750);
     }
 
-    // 產生金幣
     function spawnCoin() {
       const el = document.createElement('div');
       el.className = 'coin';
       el.textContent = '$';
-      const xPercent = 18 + Math.random() * 64; // 落在道路可移動範圍內
+      const xPercent = 18 + Math.random() * 64;
       const coin = {
         el,
         xPercent,
-        yPercent: -6, // 從畫面上方掉落
+        yPercent: -6,
         speed: 32 + Math.random() * 14
       };
       el.style.left = `${coin.xPercent}%`;
@@ -425,7 +492,58 @@
       coins.push(coin);
     }
 
-    // 控制綁定（支援觸控與滑鼠）
+    // 繪製高速前進的透視道路流光與風線
+    function drawRoadMotion(dt, speedRatio) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      roadOffset = (roadOffset + dt * (1.2 + speedRatio * 2.4)) % 1;
+
+      const horizonY = h * 0.56;
+      const vanishX = w * 0.5 + (50 - playerXPercent) * (w * 0.003);
+
+      // 繪製兩側飛速往後掠過的風線 / 護欄光流
+      ctx.save();
+      for (let i = 0; i < 14; i++) {
+        const t = ((i / 14) + roadOffset) % 1;
+        const p = t * t; // 透視加速感
+        const y1 = horizonY + p * (h - horizonY);
+        const y2 = horizonY + Math.min(1, p + 0.08 * (1 + speedRatio * 0.5)) * (h - horizonY);
+
+        const spread1 = p * w * 0.85;
+        const spread2 = Math.min(1, p + 0.08) * w * 0.85;
+
+        const alpha = Math.sin(t * Math.PI) * (nitroActive ? 0.55 : 0.25);
+
+        // 左側流光
+        ctx.strokeStyle = nitroActive ? `rgba(100, 210, 255, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+        ctx.lineWidth = 1.5 + p * 3.5;
+        ctx.beginPath();
+        ctx.moveTo(vanishX - spread1, y1);
+        ctx.lineTo(vanishX - spread2, y2);
+        ctx.stroke();
+
+        // 右側流光
+        ctx.beginPath();
+        ctx.moveTo(vanishX + spread1, y1);
+        ctx.lineTo(vanishX + spread2, y2);
+        ctx.stroke();
+
+        // 中央雙黃線區域的動態虛線
+        if (i % 2 === 0) {
+          ctx.strokeStyle = `rgba(255, 215, 70, ${alpha * 0.9})`;
+          ctx.lineWidth = 1 + p * 4;
+          ctx.beginPath();
+          ctx.moveTo(vanishX + (spread1 * 0.06), y1);
+          ctx.lineTo(vanishX + (spread2 * 0.06), y2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 控制綁定
     function bindHold(btnId, onDown, onUp) {
       const btn = document.getElementById(btnId);
       const start = (e) => {
@@ -459,7 +577,6 @@
       }
     );
 
-    // 鍵盤支援（方便 iPad 接鍵盤或電腦玩）
     window.addEventListener('keydown', (e) => {
       unlockAudio();
       if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft = true;
@@ -478,7 +595,6 @@
       }
     });
 
-    // 變身功能
     function finishTransform() {
       videoOverlay.classList.remove('active');
       transformVideo.pause();
@@ -496,7 +612,6 @@
       isTransforming = true;
 
       if (!isMech) {
-        // 超跑 -> 機甲：播放變身影片
         videoOverlay.classList.add('active');
         transformVideo.currentTime = 0;
         const playPromise = transformVideo.play();
@@ -504,7 +619,6 @@
           playPromise.catch(() => finishTransform());
         }
       } else {
-        // 機甲 -> 超跑：直接切換
         finishTransform();
       }
     });
@@ -512,27 +626,45 @@
     transformVideo.addEventListener('ended', finishTransform);
     document.getElementById('skip-video-btn').addEventListener('click', finishTransform);
 
-    // 主遊戲迴圈
     function gameLoop(now) {
       const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
       lastFrameTime = now;
 
       if (!isTransforming) {
-        // 左右移動
+        // 左右移動與車身傾斜
         const moveSpeed = isMech ? 68 : 82;
-        if (moveLeft) playerXPercent -= moveSpeed * dt;
-        if (moveRight) playerXPercent += moveSpeed * dt;
+        let tilt = 0;
+        if (moveLeft) {
+          playerXPercent -= moveSpeed * dt;
+          tilt = -6;
+        }
+        if (moveRight) {
+          playerXPercent += moveSpeed * dt;
+          tilt = 6;
+        }
         playerXPercent = Math.max(12, Math.min(88, playerXPercent));
         playerEl.style.left = `${playerXPercent}%`;
+        playerImg.style.transform = `rotate(${tilt}deg)`;
 
-        // 速度與自動里程分
+        // 速度與分數
         const targetSpeed = nitroActive ? (isMech ? 260 : 320) : (isMech ? 140 : 165);
         baseSpeed += (targetSpeed - baseSpeed) * Math.min(1, dt * 4);
         speedEl.textContent = Math.round(baseSpeed);
         score += baseSpeed * dt * 0.15;
         scoreEl.textContent = Math.floor(score);
 
-        // 定時產生金幣
+        // 背景視差平移＋微震動（模擬高速過彎與路面回饋）
+        shakeTime += dt * (nitroActive ? 42 : 18);
+        const speedRatio = baseSpeed / 320;
+        const bgOffsetX = (50 - playerXPercent) * 0.22; // 反向視差
+        const shakeX = Math.sin(shakeTime * 1.3) * (nitroActive ? 3.5 : 1.0);
+        const shakeY = Math.cos(shakeTime * 1.7) * (nitroActive ? 2.8 : 0.8);
+        bgWrap.style.transform = `translate3d(${bgOffsetX + shakeX}%, ${shakeY}px, 0)`;
+
+        // 繪製路面動態流光
+        drawRoadMotion(dt, speedRatio);
+
+        // 產生金幣
         const spawnInterval = nitroActive ? 480 : 750;
         if (now - lastSpawnTime > spawnInterval) {
           spawnCoin();
@@ -558,7 +690,6 @@
           );
 
           if (hit) {
-            // 吃到金幣
             coinsCollected += 1;
             score += 100;
             coinEl.textContent = coinsCollected;
