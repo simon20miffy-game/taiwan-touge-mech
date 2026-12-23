@@ -48,8 +48,8 @@
       width: 100%;
       height: 185%;
       object-fit: cover;
-      object-position: center 4%;
-      filter: brightness(0.92) contrast(0.96) saturate(0.88);
+      object-position: center 12%;
+      filter: brightness(0.95) contrast(0.98) saturate(0.96);
     }
 
     #horizon-fog {
@@ -174,7 +174,6 @@
       pointer-events: none;
     }
 
-    /* 機甲平常不噴火，只有按氮氣時才噴加大版推進器大火 */
     #player.mech-mode .exhaust-container {
       display: none;
     }
@@ -200,7 +199,6 @@
       100% { transform: scaleY(1.15) scaleX(1.1); opacity: 1; }
     }
 
-    /* 按下氮氣衝刺：超跑與機甲皆噴出高溫藍白大火 */
     .nitro-active .exhaust-flame {
       width: 26px;
       height: 62px;
@@ -259,6 +257,16 @@
 
     .hud-value.gold {
       color: #ffd23f;
+    }
+
+    .hud-value.urgent {
+      color: #ff6b6b;
+      animation: timerPulse 0.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes timerPulse {
+      from { transform: scale(1); }
+      to   { transform: scale(1.08); }
     }
 
     #btn-audio {
@@ -322,23 +330,24 @@
       border-color: rgba(140, 220, 255, 0.85);
     }
 
-    /* ===== 開場 START 畫面遮罩 ===== */
-    #start-overlay {
+    /* ===== 首頁賽道選擇畫面 ===== */
+    #start-overlay, #finish-overlay {
       position: fixed;
       inset: 0;
       z-index: 40;
-      background: rgba(12, 16, 24, 0.58);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(12, 16, 24, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 18px;
-      transition: opacity 0.35s ease;
+      gap: 16px;
+      padding: 20px;
+      transition: opacity 0.3s ease;
     }
 
-    #start-overlay.hidden {
+    #start-overlay.hidden, #finish-overlay.hidden {
       opacity: 0;
       pointer-events: none;
     }
@@ -360,28 +369,114 @@
       margin-top: -10px;
     }
 
-    #start-btn {
-      margin-top: 10px;
-      padding: 16px 46px;
+    .track-hint {
+      font-size: 15px;
+      color: #e2e8f0;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .track-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .track-btn {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: linear-gradient(135deg, rgba(255, 145, 0, 0.9), rgba(215, 72, 0, 0.9));
+      color: #fff;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .track-btn.eastcoast {
+      background: linear-gradient(135deg, rgba(0, 155, 195, 0.9), rgba(0, 95, 140, 0.9));
+    }
+
+    .track-btn.kenting {
+      background: linear-gradient(135deg, rgba(46, 175, 110, 0.9), rgba(20, 120, 140, 0.9));
+    }
+
+    .track-btn:active {
+      transform: scale(0.95);
+    }
+
+    .track-tag {
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* ===== 過關結算視窗 ===== */
+    .finish-card {
+      background: rgba(18, 24, 36, 0.92);
+      border: 2px solid #ffd23f;
+      border-radius: 24px;
+      padding: 28px 26px;
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .finish-badge {
+      font-size: 46px;
+    }
+
+    .finish-title {
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffd23f;
+    }
+
+    .finish-track-name {
+      font-size: 16px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .finish-score-box {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffe066;
+    }
+
+    #btn-back-home {
+      margin-top: 6px;
+      padding: 14px 28px;
       border-radius: 999px;
       border: 2px solid #fff2b2;
       background: linear-gradient(135deg, #ff9900, #e64d00);
       color: #fff;
-      font-size: 22px;
+      font-size: 19px;
       font-weight: 900;
-      letter-spacing: 2px;
-      box-shadow: 0 8px 28px rgba(255, 110, 0, 0.65);
+      letter-spacing: 1px;
       cursor: pointer;
-      animation: startPulse 1.4s ease-in-out infinite;
     }
 
-    #start-btn:active {
-      transform: scale(0.94);
-    }
-
-    @keyframes startPulse {
-      0%, 100% { transform: scale(1); }
-      50%      { transform: scale(1.06); }
+    #btn-back-home:active {
+      transform: scale(0.95);
     }
 
     #video-overlay {
@@ -423,7 +518,7 @@
 <body>
   <div id="game-container">
     <div id="sky-layer">
-      <img id="bg-image" src="https://raw.githubusercontent.com/simon20miffy-game/taiwan-touge-mech/refs/heads/main/%E2%80%8Bbg_wuling.jpg" alt="Taiwan Mountain Road Background" />
+      <img id="bg-image" src="./bg_wuling.jpg" alt="Taiwan Road Background" />
     </div>
     <div id="horizon-fog"></div>
     <canvas id="road-canvas"></canvas>
@@ -439,8 +534,8 @@
         <div class="hud-value gold">🪙 <span id="coin-val">0</span></div>
       </div>
       <div class="hud-box" style="text-align: right;">
-        <div class="hud-label">SCORE</div>
-        <div class="hud-value" id="score-val">0</div>
+        <div class="hud-label">TIME</div>
+        <div class="hud-value" id="time-val">03:00</div>
       </div>
     </div>
 
@@ -461,10 +556,36 @@
       <button class="ctrl-btn" id="btn-right">右轉 ▶</button>
     </div>
 
+    <!-- 首頁賽道選擇 -->
     <div id="start-overlay">
       <div class="start-title">台灣山道機甲</div>
       <div class="start-subtitle">Taiwan Mountain Mech</div>
-      <button id="start-btn">▶ START</button>
+      <div class="track-hint">請選擇賽道（每場 3 分鐘）：</div>
+      <div class="track-grid">
+        <button class="track-btn wuling" data-track="wuling">
+          <span>⛰️ 武嶺山道</span>
+          <span class="track-tag">START ▶</span>
+        </button>
+        <button class="track-btn eastcoast" data-track="eastcoast">
+          <span>🌊 東海岸公路</span>
+          <span class="track-tag">START ▶</span>
+        </button>
+        <button class="track-btn kenting" data-track="kenting">
+          <span>🗼 墾丁鵝鑾鼻</span>
+          <span class="track-tag">START ▶</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 過關結算畫面 -->
+    <div id="finish-overlay" class="hidden">
+      <div class="finish-card">
+        <div class="finish-badge">🏁</div>
+        <div class="finish-title">抵達終點！</div>
+        <div class="finish-track-name" id="finish-track-name">武嶺山道 挑戰完成</div>
+        <div class="finish-score-box">🪙 <span id="finish-coins-val">0</span></div>
+        <button id="btn-back-home">回到主畫面選賽道</button>
+      </div>
     </div>
 
     <div id="video-overlay">
@@ -476,18 +597,53 @@
   <script>
     const gameContainer = document.getElementById('game-container');
     const skyLayer = document.getElementById('sky-layer');
+    const bgImage = document.getElementById('bg-image');
+    const horizonFog = document.getElementById('horizon-fog');
     const playerEl = document.getElementById('player');
     const playerImg = document.getElementById('player-img');
     const speedEl = document.getElementById('speed-val');
-    const scoreEl = document.getElementById('score-val');
+    const timeEl = document.getElementById('time-val');
     const coinEl = document.getElementById('coin-val');
     const startOverlay = document.getElementById('start-overlay');
-    const startBtn = document.getElementById('start-btn');
+    const finishOverlay = document.getElementById('finish-overlay');
+    const finishTrackName = document.getElementById('finish-track-name');
+    const finishCoinsVal = document.getElementById('finish-coins-val');
+    const btnBackHome = document.getElementById('btn-back-home');
     const videoOverlay = document.getElementById('video-overlay');
     const transformVideo = document.getElementById('transform-video');
     const btnAudio = document.getElementById('btn-audio');
     const canvas = document.getElementById('road-canvas');
     const ctx = canvas.getContext('2d');
+
+    // 三條賽道設定
+    const TRACKS = {
+      wuling: {
+        name: '武嶺山道',
+        img: './bg_wuling.jpg',
+        grassDark: '#3e4738',
+        grassLight: '#363f31',
+        fog: 'linear-gradient(to bottom, rgba(195,206,214,0) 0%, rgba(170,182,188,0.52) 55%, rgba(62,71,56,0.96) 92%, rgba(54,63,49,1) 100%)',
+        objPos: 'center 4%'
+      },
+      eastcoast: {
+        name: '東海岸公路',
+        img: './bg_eastcoast.jpg',
+        grassDark: '#2f6a7a',
+        grassLight: '#285b69',
+        fog: 'linear-gradient(to bottom, rgba(185,220,235,0) 0%, rgba(120,175,195,0.48) 55%, rgba(47,106,122,0.95) 92%, rgba(40,91,105,1) 100%)',
+        objPos: 'center 24%'
+      },
+      kenting: {
+        name: '墾丁鵝鑾鼻',
+        img: './bg_kenting.jpg',
+        grassDark: '#4d7c3f',
+        grassLight: '#436e37',
+        fog: 'linear-gradient(to bottom, rgba(190,225,245,0) 0%, rgba(140,190,150,0.45) 55%, rgba(77,124,63,0.95) 92%, rgba(67,110,55,1) 100%)',
+        objPos: 'center 28%'
+      }
+    };
+
+    const RACE_DURATION = 180; // 3 分鐘 (180 秒)
 
     function resizeCanvas() {
       canvas.width = window.innerWidth;
@@ -497,7 +653,9 @@
     window.addEventListener('resize', resizeCanvas);
 
     // 遊戲狀態
+    let currentTrackKey = 'wuling';
     let gameStarted = false;
+    let isFinished = false;
     let isMech = false;
     let isTransforming = false;
     let nitroActive = false;
@@ -512,10 +670,12 @@
     let curveTimer = 0;
     let skyOffset = 0;
 
-    let score = 0;
-    let coinsCollected = 0;
+    let timeLeft = RACE_DURATION;
+    let coinScore = 0;
     let coins = [];
     let coinSpawnTimer = 0;
+    let finishGateActive = false;
+    let finishGateZ = 0;
     let lastFrameTime = performance.now();
     let rafId = null;
 
@@ -538,7 +698,7 @@
       if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
       }
-      if (audioEnabled && audioCtx && !bgmTimer && gameStarted) {
+      if (audioEnabled && audioCtx && !bgmTimer && gameStarted && !isFinished) {
         startBGM();
       }
     }
@@ -559,7 +719,7 @@
     }
 
     function bgmTick() {
-      if (!audioEnabled || !audioCtx || isTransforming || !gameStarted) {
+      if (!audioEnabled || !audioCtx || isTransforming || !gameStarted || isFinished) {
         bgmTimer = setTimeout(bgmTick, 250);
         return;
       }
@@ -587,7 +747,7 @@
     }
 
     function startNitroSound() {
-      if (!audioCtx || !audioEnabled || nitroOsc || !gameStarted) return;
+      if (!audioCtx || !audioEnabled || nitroOsc || !gameStarted || isFinished) return;
       const now = audioCtx.currentTime;
       nitroOsc = audioCtx.createOscillator();
       nitroGain = audioCtx.createGain();
@@ -638,6 +798,14 @@
       osc.stop(now + 0.29);
     }
 
+    function playFinishFanfare() {
+      if (!audioCtx || !audioEnabled) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, idx) => {
+        setTimeout(() => playNote(n, 0.35, 'triangle', 0.16), idx * 140);
+      });
+    }
+
     btnAudio.addEventListener('click', () => {
       audioEnabled = !audioEnabled;
       btnAudio.textContent = audioEnabled ? '🔊 音樂開' : '🔇 音樂關';
@@ -649,14 +817,93 @@
       }
     });
 
-    startBtn.addEventListener('click', () => {
-      if (gameStarted) return;
+    function formatTime(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function applyTrackTheme(trackKey) {
+      currentTrackKey = trackKey;
+      const t = TRACKS[trackKey];
+      bgImage.src = t.img;
+      bgImage.style.objectPosition = t.objPos;
+      horizonFog.style.background = t.fog;
+    }
+
+    function startRace(trackKey) {
+      applyTrackTheme(trackKey);
       gameStarted = true;
+      isFinished = false;
+      isTransforming = false;
+      isMech = false;
+      nitroActive = false;
+      moveLeft = false;
+      moveRight = false;
+
+      playerEl.classList.remove('mech-mode');
+      playerImg.src = './car_rear.png';
+      playerImg.style.transform = 'rotate(0deg)';
+      gameContainer.classList.remove('nitro-active');
+      document.getElementById('btn-transform').textContent = '🤖 機甲變身';
+
+      playerX = 0;
       baseSpeed = 135;
+      curve = 0;
+      targetCurve = 0;
+      curveTimer = 2.0;
+      timeLeft = RACE_DURATION;
+      coinScore = 0;
+      coins = [];
+      coinSpawnTimer = 0.6;
+      finishGateActive = false;
+      finishGateZ = 0;
+
+      coinEl.textContent = '0';
+      timeEl.textContent = formatTime(timeLeft);
+      timeEl.classList.remove('urgent');
+
       startOverlay.classList.add('hidden');
+      finishOverlay.classList.add('hidden');
+
       unlockAudio();
       ensureLoopRunning();
+    }
+
+    document.querySelectorAll('.track-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        startRace(btn.dataset.track);
+      });
     });
+
+    btnBackHome.addEventListener('click', () => {
+      gameStarted = false;
+      isFinished = false;
+      nitroActive = false;
+      stopNitroSound();
+      finishOverlay.classList.add('hidden');
+      startOverlay.classList.remove('hidden');
+      baseSpeed = 0;
+      speedEl.textContent = '0';
+      coins = [];
+      finishGateActive = false;
+    });
+
+    function triggerFinish() {
+      if (isFinished) return;
+      isFinished = true;
+      nitroActive = false;
+      moveLeft = false;
+      moveRight = false;
+      gameContainer.classList.remove('nitro-active');
+      stopNitroSound();
+      playFinishFanfare();
+
+      finishTrackName.textContent = `${TRACKS[currentTrackKey].name} 挑戰完成`;
+      finishCoinsVal.textContent = coinScore;
+      finishOverlay.classList.remove('hidden');
+    }
 
     function showFloatingText(x, y, text) {
       const el = document.createElement('div');
@@ -677,11 +924,62 @@
       return { x: centerX, y, halfW: roadHalfWidth, scale: p };
     }
 
+    function drawFinishGate(proj) {
+      const x = proj.x;
+      const y = proj.y;
+      const halfW = proj.halfW * 1.15;
+      const pillarW = Math.max(4, halfW * 0.08);
+      const gateH = Math.max(12, halfW * 0.92);
+      const bannerH = Math.max(6, gateH * 0.28);
+
+      // 左右柱子
+      ctx.fillStyle = '#e5e7eb';
+      ctx.fillRect(x - halfW - pillarW * 0.5, y - gateH, pillarW, gateH);
+      ctx.fillRect(x + halfW - pillarW * 0.5, y - gateH, pillarW, gateH);
+
+      // 上方黑白格橫幅
+      const bannerX = x - halfW - pillarW * 0.5;
+      const bannerY = y - gateH;
+      const bannerW = halfW * 2 + pillarW;
+      const cols = 12;
+      const rows = 2;
+      const cw = bannerW / cols;
+      const ch = bannerH / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#111827' : '#ffffff';
+          ctx.fillRect(bannerX + c * cw, bannerY + r * ch, Math.ceil(cw), Math.ceil(ch));
+        }
+      }
+
+      // FINISH 文字
+      if (bannerH > 14) {
+        ctx.fillStyle = '#ffd23f';
+        ctx.font = `900 ${Math.round(bannerH * 0.62)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 4;
+        ctx.fillText('FINISH', x, bannerY + bannerH * 0.52);
+        ctx.shadowBlur = 0;
+      }
+
+      // 地面終點黑白格線
+      const lineCols = 10;
+      const lineW = (proj.halfW * 2) / lineCols;
+      const lineH = Math.max(4, proj.halfW * 0.1);
+      for (let c = 0; c < lineCols; c++) {
+        ctx.fillStyle = c % 2 === 0 ? '#111827' : '#ffffff';
+        ctx.fillRect(x - proj.halfW + c * lineW, y - lineH * 0.5, Math.ceil(lineW), lineH);
+      }
+    }
+
     function renderRoadAndCoins(dt, speedNorm) {
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
+      const t = TRACKS[currentTrackKey];
       const segments = 44;
 
       for (let i = 0; i < segments; i++) {
@@ -693,7 +991,7 @@
         const stripeIndex = Math.floor((z1 * 14) - trackPos * 8);
         const isDarkStripe = Math.abs(stripeIndex) % 2 === 0;
 
-        ctx.fillStyle = isDarkStripe ? '#3e4738' : '#363f31';
+        ctx.fillStyle = isDarkStripe ? t.grassDark : t.grassLight;
         ctx.fillRect(0, r1.y, w, Math.ceil(r2.y - r1.y + 1));
 
         const shoulder1 = r1.halfW * 1.12;
@@ -770,7 +1068,12 @@
         }
       }
 
-      if (!gameStarted) return;
+      // 繪製終點旗門
+      if (finishGateActive && finishGateZ <= 1.15) {
+        drawFinishGate(projectRoad(Math.min(1.02, finishGateZ), w, h));
+      }
+
+      if (!gameStarted || isFinished) return;
 
       const playerRect = playerEl.getBoundingClientRect();
       for (let i = coins.length - 1; i >= 0; i--) {
@@ -821,10 +1124,8 @@
             cy - radius < playerRect.bottom - 14
           );
           if (hit) {
-            coinsCollected += 1;
-            score += 100;
-            coinEl.textContent = coinsCollected;
-            scoreEl.textContent = Math.floor(score);
+            coinScore += 100;
+            coinEl.textContent = coinScore;
             playCoinSound();
             showFloatingText(cx, cy - radius, '+100');
             coins.splice(i, 1);
@@ -837,7 +1138,7 @@
       const btn = document.getElementById(btnId);
       const start = (e) => {
         e.preventDefault();
-        if (!gameStarted) return;
+        if (!gameStarted || isFinished) return;
         unlockAudio();
         onDown();
       };
@@ -870,7 +1171,7 @@
     );
 
     window.addEventListener('keydown', (e) => {
-      if (!gameStarted) return;
+      if (!gameStarted || isFinished) return;
       unlockAudio();
       if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft = true;
       if (e.key === 'ArrowRight' || e.key === 'd') moveRight = true;
@@ -915,7 +1216,7 @@
     }
 
     document.getElementById('btn-transform').addEventListener('click', () => {
-      if (!gameStarted) return;
+      if (!gameStarted || isFinished) return;
       unlockAudio();
       if (isTransforming) return;
       stopNitroSound();
@@ -949,9 +1250,23 @@
 
       if (isTransforming) return;
 
-      if (!gameStarted) {
+      if (!gameStarted || isFinished) {
         renderRoadAndCoins(dt, 0);
         return;
+      }
+
+      // 倒數計時 3 分鐘
+      timeLeft = Math.max(0, timeLeft - dt);
+      timeEl.textContent = formatTime(timeLeft);
+      if (timeLeft <= 15) {
+        timeEl.classList.add('urgent');
+      }
+
+      // 剩最後 4 秒啟動終點旗門從遠方逼近
+      if (!finishGateActive && timeLeft <= 4.0) {
+        finishGateActive = true;
+        finishGateZ = 0.05;
+        targetCurve = 0;
       }
 
       const steerSpeed = isMech ? 1.5 : 1.9;
@@ -966,11 +1281,13 @@
       }
       playerX = Math.max(-0.88, Math.min(0.88, playerX));
 
-      curveTimer -= dt;
-      if (curveTimer <= 0) {
-        const choices = [-0.8, -0.4, 0, 0.4, 0.8];
-        targetCurve = choices[Math.floor(Math.random() * choices.length)];
-        curveTimer = 2.6 + Math.random() * 2.4;
+      if (!finishGateActive) {
+        curveTimer -= dt;
+        if (curveTimer <= 0) {
+          const choices = [-0.8, -0.4, 0, 0.4, 0.8];
+          targetCurve = choices[Math.floor(Math.random() * choices.length)];
+          curveTimer = 2.6 + Math.random() * 2.4;
+        }
       }
       curve += (targetCurve - curve) * Math.min(1, dt * 1.1);
 
@@ -980,26 +1297,30 @@
       trackPos += dt * (0.8 + speedNorm * 2.1);
 
       speedEl.textContent = Math.round(baseSpeed);
-      score += baseSpeed * dt * 0.16;
-      scoreEl.textContent = Math.floor(score);
 
       const playerScreenX = 50 + playerX * 36;
       playerEl.style.left = `${playerScreenX}%`;
-
-      // 超跑與機甲統一：左右轉向時都會順滑左傾、右傾
       playerImg.style.transform = `rotate(${tilt}deg)`;
 
       skyOffset += curve * dt * speedNorm * 14;
       const clampedSky = Math.max(-8, Math.min(8, Math.sin(skyOffset * 0.35) * 6 - playerX * 2.5));
       skyLayer.style.transform = `translate3d(${clampedSky}%, 0, 0)`;
 
-      coinSpawnTimer -= dt;
-      if (coinSpawnTimer <= 0) {
-        coins.push({
-          lane: (Math.random() - 0.5) * 1.6,
-          z: 0.02
-        });
-        coinSpawnTimer = nitroActive ? 0.5 : 0.82;
+      // 終點旗門前進與衝線判斷
+      if (finishGateActive) {
+        finishGateZ += dt * 0.25;
+        if (finishGateZ >= 0.96 || timeLeft <= 0) {
+          triggerFinish();
+        }
+      } else {
+        coinSpawnTimer -= dt;
+        if (coinSpawnTimer <= 0) {
+          coins.push({
+            lane: (Math.random() - 0.5) * 1.6,
+            z: 0.02
+          });
+          coinSpawnTimer = nitroActive ? 0.5 : 0.82;
+        }
       }
 
       renderRoadAndCoins(dt, speedNorm);
