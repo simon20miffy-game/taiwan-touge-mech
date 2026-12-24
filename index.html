@@ -381,8 +381,18 @@
     }
 
     #btn-nitro {
-      background: linear-gradient(135deg, #00c6ff, #0066ff);
-      border-color: #b3ecff;
+      background: linear-gradient(135deg, #ff416c, #ff4b2b);
+      border-color: #ffd6a5;
+    }
+
+    .nitro-active #btn-nitro {
+      box-shadow: 0 0 24px #ff5e00, inset 0 0 12px #fff;
+      animation: btnShake 0.12s infinite alternate;
+    }
+
+    @keyframes btnShake {
+      from { transform: scale(0.95) rotate(-2deg); }
+      to   { transform: scale(0.98) rotate(2deg); }
     }
 
     /* ===== 首頁賽道選擇畫面 ===== */
@@ -615,7 +625,7 @@
     <div id="controls">
       <button class="ctrl-btn" id="btn-left" aria-label="左轉">◀</button>
       <button class="ctrl-btn" id="btn-transform" aria-label="變身">🤖</button>
-      <button class="ctrl-btn" id="btn-nitro" aria-label="氮氣">⚡</button>
+      <button class="ctrl-btn" id="btn-nitro" aria-label="噴火加速">🔥</button>
       <button class="ctrl-btn" id="btn-right" aria-label="右轉">▶</button>
     </div>
 
@@ -747,7 +757,6 @@
       }
     };
 
-    // 距離制：總距離換算平常約 65 秒跑完；按住氮氣加速可縮短到約 35 秒！
     const TOTAL_DISTANCE = 10920;
 
     function resizeCanvas() {
@@ -789,11 +798,11 @@
 
     // 對手超跑配色（金屬亮色烤漆）
     const RIVAL_COLORS = [
-      { body: '#e63946', highlight: '#ff758f', dark: '#9b1c26', wing: '#1d1d24' }, // 法拉利紅
-      { body: '#2563eb', highlight: '#60a5fa', dark: '#1e3a8a', wing: '#111827' }, // 寶藍
-      { body: '#10b981', highlight: '#6ee7b7', dark: '#065f46', wing: '#111827' }, // 翡翠綠
-      { body: '#9333ea', highlight: '#d8b4fe', dark: '#581c87', wing: '#1f2937' }, // 魅紫
-      { body: '#f59e0b', highlight: '#fde68a', dark: '#92400e', wing: '#111827' }  // 亮金黃
+      { body: '#e63946', highlight: '#ff758f', dark: '#9b1c26', wing: '#1d1d24' },
+      { body: '#2563eb', highlight: '#60a5fa', dark: '#1e3a8a', wing: '#111827' },
+      { body: '#10b981', highlight: '#6ee7b7', dark: '#065f46', wing: '#111827' },
+      { body: '#9333ea', highlight: '#d8b4fe', dark: '#581c87', wing: '#1f2937' },
+      { body: '#f59e0b', highlight: '#fde68a', dark: '#92400e', wing: '#111827' }
     ];
 
     // ======== 升級版 Web Audio API 多軌配樂系統（三賽道專屬曲風） ========
@@ -1142,18 +1151,19 @@
       setTimeout(() => el.remove(), 700);
     }
 
+    // 賽道適度加寬（far 與 near 都拉寬，比例更協調）
     function projectRoad(z, w, h) {
       const horizonY = h * 0.50;
       const p = Math.pow(z, 2.15);
       const y = horizonY + p * (h - horizonY);
-      const roadHalfWidth = (w * 0.035) + p * (w * 0.55);
+      const roadHalfWidth = (w * 0.048) + p * (w * 0.72);
       const centerX = w * 0.5 + curve * Math.pow(1 - z, 1.75) * (w * 0.34) - playerX * p * (w * 0.14);
       return { x: centerX, y, halfW: roadHalfWidth, scale: p };
     }
 
-    // ======== 繪製立體流線對手跑車 ========
+    // ======== 繪製立體流線對手跑車（等比例放大至主角相近大小） ========
     function drawRivalCar(cx, y, halfW, palette) {
-      const cw = Math.max(12, halfW * 0.44);
+      const cw = Math.max(18, halfW * 0.62);
       const ch = cw * 0.58;
       const x = cx - cw * 0.5;
       const topY = y - ch;
@@ -1364,8 +1374,9 @@
       if (!gameStarted || isFinished) return;
 
       const playerRect = playerEl.getBoundingClientRect();
+      const playerCenterX = playerRect.left + playerRect.width * 0.5;
+      const hitHalfW = playerRect.width * 0.28; // 收緊碰撞範圍，需真的對準才能吃到金幣
 
-      // 依遠近排序繪製金幣與對手車
       const drawList = [];
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
@@ -1374,7 +1385,7 @@
           coins.splice(i, 1);
           continue;
         }
-        drawList.push({ type: 'coin', obj: c, z: c.z, idx: i });
+        drawList.push({ type: 'coin', obj: c, z: c.z });
       }
       for (let i = rivals.length - 1; i >= 0; i--) {
         const r = rivals[i];
@@ -1383,7 +1394,7 @@
           rivals.splice(i, 1);
           continue;
         }
-        drawList.push({ type: 'rival', obj: r, z: r.z, idx: i });
+        drawList.push({ type: 'rival', obj: r, z: r.z });
       }
       drawList.sort((a, b) => a.z - b.z);
 
@@ -1392,7 +1403,7 @@
         if (item.type === 'coin') {
           const c = item.obj;
           const cx = proj.x + c.lane * proj.halfW;
-          const radius = Math.max(4, proj.halfW * 0.11);
+          const radius = Math.max(4, proj.halfW * 0.095);
           const cy = proj.y - radius * 1.15;
 
           ctx.fillStyle = 'rgba(0,0,0,0.32)';
@@ -1421,14 +1432,8 @@
             ctx.fillText('$', cx, cy + 1);
           }
 
-          if (c.z > 0.72 && c.z < 0.96) {
-            const hit = (
-              cx + radius > playerRect.left + 26 &&
-              cx - radius < playerRect.right - 26 &&
-              cy + radius > playerRect.top + 14 &&
-              cy - radius < playerRect.bottom - 14
-            );
-            if (hit) {
+          if (c.z > 0.74 && c.z < 0.94) {
+            if (Math.abs(cx - playerCenterX) < hitHalfW + radius * 0.5) {
               coinScore += 100;
               coinEl.textContent = coinScore;
               playCoinSound();
@@ -1442,10 +1447,9 @@
           const cx = proj.x + r.lane * proj.halfW;
           drawRivalCar(cx, proj.y, proj.halfW, r.palette);
 
-          // 友善碰撞互動：碰到只是輕微彈開＋火花，不會卡關死掉
           if (r.z > 0.74 && r.z < 0.92 && bumpCooldown <= 0) {
-            const rw = proj.halfW * 0.36;
-            if (cx + rw * 0.5 > playerRect.left + 36 && cx - rw * 0.5 < playerRect.right - 36) {
+            const rw = proj.halfW * 0.42;
+            if (Math.abs(cx - playerCenterX) < hitHalfW + rw * 0.45) {
               bumpCooldown = 0.6;
               playBumpSound();
               showFloatingText(cx, proj.y - rw * 0.6, '💥');
@@ -1607,7 +1611,6 @@
       const speedNorm = baseSpeed / 340;
       trackPos += dt * (0.8 + speedNorm * 2.1);
 
-      // 以速度累積距離 → 氮氣加速時，預估剩餘時間會跟著快速縮短！
       distanceTraveled += baseSpeed * dt;
       const remainingDist = Math.max(0, TOTAL_DISTANCE - distanceTraveled);
       const estSecondsLeft = remainingDist / Math.max(120, baseSpeed);
