@@ -647,7 +647,7 @@
     // ======== 全螢幕切換邏輯 ========
     function updateFullscreenBtn() {
       const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      btnFullscreen.textContent = isFull ? '🗗 退出全螢幕' : '⛶ 全螢幕';
+      btnFullscreen.textContent = isFull ? '✕ 退出全螢幕' : '⛶ 全螢幕';
     }
 
     btnFullscreen.addEventListener('click', () => {
