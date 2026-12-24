@@ -55,7 +55,6 @@
       filter: brightness(0.95) contrast(0.98) saturate(0.96);
     }
 
-    /* 橫螢幕時稍微調整高度比例，確保燈塔與山景完整呈現 */
     @media (orientation: landscape) {
       #sky-layer {
         height: 54%;
@@ -682,7 +681,7 @@
       resizeCanvas();
     });
 
-    // 三條賽道設定（已修正武嶺隱藏字元路徑及東海岸/鵝鑾鼻圖片對應）
+    // 三條賽道設定
     const TRACKS = {
       wuling: {
         name: '武嶺山道',
@@ -746,7 +745,7 @@
     let lastFrameTime = performance.now();
     let rafId = null;
 
-    // ======== Web Audio API 音樂 & 音效系統 ========
+    // ======== 升級版 Web Audio API 多軌配樂系統（三賽道專屬曲風） ========
     let audioCtx = null;
     let audioEnabled = true;
     let bgmTimer = null;
@@ -754,8 +753,48 @@
     let nitroOsc = null;
     let nitroGain = null;
 
-    const bassNotes = [110, 110, 146.83, 110, 130.81, 130.81, 164.81, 130.81];
-    const leadNotes = [440, 0, 523.25, 493.88, 392, 0, 440, 329.63];
+    // 16 步為一小節，三條賽道各有不同 BPM、低音、主旋律、琶音與鼓點
+    const TRACK_MUSIC = {
+      // 武嶺：熱血山道搖滾 / Eurobeat 感（A 小調，節奏強勁）
+      wuling: {
+        baseStepMs: 148,
+        nitroStepMs: 118,
+        leadType: 'sawtooth',
+        bassType: 'sawtooth',
+        arpType: 'triangle',
+        bass: [110, 0, 110, 0, 130.81, 0, 146.83, 146.83, 98, 0, 98, 0, 110, 0, 123.47, 130.81],
+        lead: [440, 0, 523.25, 0, 659.25, 587.33, 523.25, 0, 392, 0, 440, 0, 523.25, 493.88, 440, 0],
+        arp:  [220, 261.63, 329.63, 440, 261.63, 329.63, 392, 523.25, 196, 246.94, 293.66, 392, 220, 261.63, 329.63, 392],
+        kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+        hat:  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1]
+      },
+      // 東海岸：陽光海風 Synthwave（C 大調，開闊明亮）
+      eastcoast: {
+        baseStepMs: 168,
+        nitroStepMs: 132,
+        leadType: 'triangle',
+        bassType: 'triangle',
+        arpType: 'sine',
+        bass: [130.81, 0, 130.81, 0, 164.81, 0, 196, 0, 174.61, 0, 174.61, 0, 196, 0, 164.81, 0],
+        lead: [523.25, 0, 659.25, 0, 783.99, 0, 659.25, 587.33, 523.25, 0, 587.33, 0, 659.25, 0, 783.99, 0],
+        arp:  [261.63, 329.63, 392, 523.25, 329.63, 392, 493.88, 659.25, 349.23, 440, 523.25, 698.46, 392, 493.88, 587.33, 783.99],
+        kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+        hat:  [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1]
+      },
+      // 墾丁鵝鑾鼻：輕快熱帶電音 Tropical Pop（F 大調，彈跳感）
+      kenting: {
+        baseStepMs: 158,
+        nitroStepMs: 124,
+        leadType: 'square',
+        bassType: 'triangle',
+        arpType: 'triangle',
+        bass: [174.61, 0, 0, 174.61, 130.81, 0, 146.83, 0, 196, 0, 0, 196, 130.81, 0, 164.81, 0],
+        lead: [698.46, 0, 659.25, 587.33, 523.25, 0, 587.33, 0, 698.46, 783.99, 0, 659.25, 587.33, 0, 523.25, 0],
+        arp:  [349.23, 440, 523.25, 440, 261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23, 329.63, 392, 493.88, 392],
+        kick: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+        hat:  [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1]
+      }
+    };
 
     function unlockAudio() {
       if (!audioCtx) {
@@ -770,39 +809,110 @@
       }
     }
 
-    function playNote(freq, duration, type, volume) {
+    function playTone(freq, duration, type, volume, cutoff = 2200) {
       if (!audioCtx || !audioEnabled || freq <= 0) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
       const gain = audioCtx.createGain();
+
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(cutoff, now);
+
       gain.gain.setValueAtTime(volume, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      osc.connect(gain);
+
+      osc.connect(filter);
+      filter.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + duration + 0.02);
     }
 
+    function playKick() {
+      if (!audioCtx || !audioEnabled) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    }
+
+    function playHiHat() {
+      if (!audioCtx || !audioEnabled) return;
+      const now = audioCtx.currentTime;
+      const bufferSize = audioCtx.sampleRate * 0.035;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(6800, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
     function bgmTick() {
       if (!audioEnabled || !audioCtx || isTransforming || !gameStarted || isFinished) {
-        bgmTimer = setTimeout(bgmTick, 250);
+        bgmTimer = setTimeout(bgmTick, 200);
         return;
       }
-      const bassFreq = bassNotes[bgmStep % bassNotes.length];
-      const leadFreq = leadNotes[bgmStep % leadNotes.length];
-      playNote(bassFreq, 0.14, 'sawtooth', 0.045);
-      if (leadFreq > 0) {
-        playNote(leadFreq, 0.18, 'triangle', 0.035);
+
+      const m = TRACK_MUSIC[currentTrackKey] || TRACK_MUSIC.wuling;
+      const i = bgmStep % 16;
+
+      // 鼓點
+      if (m.kick[i]) playKick();
+      if (m.hat[i]) playHiHat();
+
+      // 低音（渾厚濾波）
+      if (m.bass[i]) {
+        playTone(m.bass[i], 0.14, m.bassType, 0.075, 520);
       }
+
+      // 琶音伴奏（增加層次感）
+      if (m.arp[i]) {
+        playTone(m.arp[i], 0.11, m.arpType, 0.025, 1600);
+      }
+
+      // 主旋律
+      if (m.lead[i]) {
+        const leadVol = m.leadType === 'square' ? 0.028 : 0.042;
+        playTone(m.lead[i], 0.16, m.leadType, leadVol, 2000);
+      }
+
       bgmStep++;
-      const tempoMs = nitroActive ? 135 : 195;
-      bgmTimer = setTimeout(bgmTick, tempoMs);
+      // 氮氣或最後 15 秒自動加速
+      let stepMs = nitroActive ? m.nitroStepMs : m.baseStepMs;
+      if (timeLeft <= 15) stepMs = Math.max(105, stepMs - 14);
+      bgmTimer = setTimeout(bgmTick, stepMs);
     }
 
     function startBGM() {
       if (bgmTimer) return;
+      bgmStep = 0;
       bgmTick();
     }
 
@@ -828,7 +938,7 @@
       filter.frequency.exponentialRampToValueAtTime(1400, now + 0.4);
 
       nitroGain.gain.setValueAtTime(0.01, now);
-      nitroGain.gain.linearRampToValueAtTime(0.09, now + 0.15);
+      nitroGain.gain.linearRampToValueAtTime(0.08, now + 0.15);
 
       nitroOsc.connect(filter);
       filter.connect(nitroGain);
@@ -869,7 +979,7 @@
       if (!audioCtx || !audioEnabled) return;
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((n, idx) => {
-        setTimeout(() => playNote(n, 0.35, 'triangle', 0.16), idx * 140);
+        setTimeout(() => playTone(n, 0.38, 'triangle', 0.16, 2600), idx * 140);
       });
     }
 
@@ -929,6 +1039,7 @@
       coinSpawnTimer = 0.6;
       finishGateActive = false;
       finishGateZ = 0;
+      bgmStep = 0;
 
       coinEl.textContent = '0';
       timeEl.textContent = formatTime(timeLeft);
