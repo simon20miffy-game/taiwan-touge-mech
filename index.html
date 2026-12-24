@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>台灣山道機甲</title>
   <style>
     * {
@@ -279,21 +282,33 @@
       to   { transform: scale(1.08); }
     }
 
-    #btn-audio {
+    /* 右上角工具按鈕群（音樂 & 全螢幕） */
+    #top-actions {
       position: absolute;
-      top: calc(84px + env(safe-area-inset-top));
+      top: calc(82px + env(safe-area-inset-top));
       right: 14px;
       z-index: 9;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .action-pill {
       padding: 8px 12px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.35);
       background: rgba(15, 18, 25, 0.75);
       color: #fff;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       cursor: pointer;
+    }
+
+    .action-pill:active {
+      transform: scale(0.95);
     }
 
     #controls {
@@ -549,7 +564,10 @@
       </div>
     </div>
 
-    <button id="btn-audio">🔊 音樂開</button>
+    <div id="top-actions">
+      <button id="btn-audio" class="action-pill">🔊 音樂開</button>
+      <button id="btn-fullscreen" class="action-pill">⛶ 全螢幕</button>
+    </div>
 
     <div id="player">
       <img id="player-img" src="./car_rear.png" alt="Player" />
@@ -622,8 +640,47 @@
     const videoOverlay = document.getElementById('video-overlay');
     const transformVideo = document.getElementById('transform-video');
     const btnAudio = document.getElementById('btn-audio');
+    const btnFullscreen = document.getElementById('btn-fullscreen');
     const canvas = document.getElementById('road-canvas');
     const ctx = canvas.getContext('2d');
+
+    // ======== 全螢幕切換邏輯 ========
+    function updateFullscreenBtn() {
+      const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      btnFullscreen.textContent = isFull ? '🗗 退出全螢幕' : '⛶ 全螢幕';
+    }
+
+    btnFullscreen.addEventListener('click', () => {
+      const docEl = document.documentElement;
+      const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+
+      if (!isFull) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {
+            alert('若瀏覽器不支援按鈕全螢幕（如 iPad / iPhone Safari），請點 Safari「分享」→「加入主畫面」，就能以全螢幕開啟！');
+          });
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        } else {
+          alert('iPad / iPhone 請點瀏覽器的「分享」按鈕 → 選擇「加入主畫面」，從桌面打開就是 100% 全螢幕模式喔！');
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      updateFullscreenBtn();
+      resizeCanvas();
+    });
+    document.addEventListener('webkitfullscreenchange', () => {
+      updateFullscreenBtn();
+      resizeCanvas();
+    });
 
     // 三條賽道設定（已修正武嶺隱藏字元路徑及東海岸/鵝鑾鼻圖片對應）
     const TRACKS = {
@@ -837,7 +894,6 @@
     function applyTrackTheme(trackKey) {
       currentTrackKey = trackKey;
       const t = TRACKS[trackKey];
-      // 先清空舊圖再載入新圖，防止瀏覽器殘留上一關畫面
       bgImage.src = '';
       bgImage.style.objectPosition = t.objPos;
       horizonFog.style.background = t.fog;
