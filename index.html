@@ -809,11 +809,11 @@
     let moveLeft = false;
     let moveRight = false;
 
-    // 跳躍物理狀態（起跳更高、滯空稍長，更容易閃過車車）
+    // 跳躍物理狀態（起跳更高、滯空更久，更好抓時機）
     let jumpY = 0;
     let jumpVel = 0;
-    const JUMP_FORCE = 540;
-    const GRAVITY = 1320;
+    const JUMP_FORCE = 600;
+    const GRAVITY = 1050;
 
     let playerX = 0;
     let baseSpeed = 0;
@@ -1473,7 +1473,8 @@
       const playerRect = playerEl.getBoundingClientRect();
       const playerCenterX = playerRect.left + playerRect.width * 0.5;
       const hitHalfW = playerRect.width * 0.28;
-      const isAirborne = jumpY > 22;
+      // 放寬空中無敵判定：離地超過 6px 就算飛在空中
+      const isAirborne = jumpY > 6;
 
       const drawList = [];
       for (let i = coins.length - 1; i >= 0; i--) {
@@ -1545,7 +1546,8 @@
           const cx = proj.x + r.lane * proj.halfW;
           drawRivalCar(cx, proj.y, proj.halfW, r.palette);
 
-          if (!isAirborne && r.z > 0.74 && r.z < 0.92 && bumpCooldown <= 0) {
+          // 縮小撞車判定區間（z > 0.79 && z < 0.89），只有真的正對撞上才會觸發
+          if (!isAirborne && r.z > 0.79 && r.z < 0.89 && bumpCooldown <= 0) {
             const rw = Math.min(185, Math.max(16, proj.halfW * 0.36));
             if (Math.abs(cx - playerCenterX) < hitHalfW + rw * 0.42) {
               bumpCooldown = 0.65;
