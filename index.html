@@ -132,6 +132,21 @@
       100% { opacity: 0; transform: translate(-50%, -60px) scale(1.25); }
     }
 
+    /* 主角地面陰影（跳躍時會留在地面並變小變淡） */
+    #player-shadow {
+      position: absolute;
+      bottom: calc(88px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 28px;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 72%);
+      border-radius: 50%;
+      z-index: 5;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
     /* 主角（放大版超跑 / 機甲） */
     #player {
       position: absolute;
@@ -146,6 +161,7 @@
       justify-content: center;
       transition: width 0.22s ease, height 0.22s ease;
       pointer-events: none;
+      will-change: transform;
     }
 
     #player.mech-mode {
@@ -157,7 +173,7 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
-      filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.68));
+      filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
       transform-origin: center bottom;
       transition: transform 0.1s ease;
       position: relative;
@@ -334,17 +350,17 @@
       transform: scale(0.95);
     }
 
-    /* ===== 全圖示彩色按鍵（適中尺寸，視野更開闊） ===== */
+    /* ===== 全圖示彩色按鍵（5 顆：左轉 / 變身 / 跳躍 / 噴火 / 右轉） ===== */
     #controls {
       position: absolute;
       bottom: calc(14px + env(safe-area-inset-bottom));
-      left: 14px;
-      right: 14px;
+      left: 12px;
+      right: 12px;
       z-index: 10;
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1fr;
-      gap: 10px;
-      max-width: 680px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-width: 720px;
       margin: 0 auto;
     }
 
@@ -353,7 +369,7 @@
       border-radius: 18px;
       border: 2.5px solid rgba(255, 255, 255, 0.75);
       color: #fff;
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 900;
       text-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42), inset 0 2px 5px rgba(255, 255, 255, 0.38);
@@ -380,6 +396,11 @@
     #btn-transform {
       background: linear-gradient(135deg, #ff7b00, #e63900);
       border-color: #ffe08a;
+    }
+
+    #btn-jump {
+      background: linear-gradient(135deg, #a855f7, #6d28d9);
+      border-color: #e9d5ff;
     }
 
     #btn-nitro {
@@ -615,6 +636,7 @@
       <button id="btn-fullscreen" class="action-pill">⛶ 全螢幕</button>
     </div>
 
+    <div id="player-shadow"></div>
     <div id="player">
       <img id="player-img" src="./car_rear.png" alt="Player" />
       <div class="exhaust-container">
@@ -623,10 +645,11 @@
       </div>
     </div>
 
-    <!-- 全圖示彩色按鍵 -->
+    <!-- 全圖示彩色按鍵：左轉 / 變身 / 跳躍 / 噴火加速 / 右轉 -->
     <div id="controls">
       <button class="ctrl-btn" id="btn-left" aria-label="左轉">◀</button>
       <button class="ctrl-btn" id="btn-transform" aria-label="變身">🤖</button>
+      <button class="ctrl-btn" id="btn-jump" aria-label="跳躍">⤒</button>
       <button class="ctrl-btn" id="btn-nitro" aria-label="噴火加速">🔥</button>
       <button class="ctrl-btn" id="btn-right" aria-label="右轉">▶</button>
     </div>
@@ -675,6 +698,7 @@
     const bgImage = document.getElementById('bg-image');
     const horizonFog = document.getElementById('horizon-fog');
     const playerEl = document.getElementById('player');
+    const playerShadow = document.getElementById('player-shadow');
     const playerImg = document.getElementById('player-img');
     const speedEl = document.getElementById('speed-val');
     const timeEl = document.getElementById('time-val');
@@ -690,6 +714,7 @@
     const btnAudio = document.getElementById('btn-audio');
     const btnFullscreen = document.getElementById('btn-fullscreen');
     const btnTransform = document.getElementById('btn-transform');
+    const btnJump = document.getElementById('btn-jump');
     const canvas = document.getElementById('road-canvas');
     const ctx = canvas.getContext('2d');
 
@@ -778,6 +803,12 @@
     let moveLeft = false;
     let moveRight = false;
 
+    // 跳躍物理狀態
+    let jumpY = 0;
+    let jumpVel = 0;
+    const JUMP_FORCE = 520;
+    const GRAVITY = 1550;
+
     let playerX = 0;
     let baseSpeed = 0;
     let trackPos = 0;
@@ -798,16 +829,16 @@
     let lastFrameTime = performance.now();
     let rafId = null;
 
-    // 對手超跑配色（金屬亮色烤漆）
+    // 對手超跑配色（高質感金屬烤漆）
     const RIVAL_COLORS = [
-      { body: '#e63946', highlight: '#ff758f', dark: '#9b1c26', wing: '#1d1d24' },
-      { body: '#2563eb', highlight: '#60a5fa', dark: '#1e3a8a', wing: '#111827' },
-      { body: '#10b981', highlight: '#6ee7b7', dark: '#065f46', wing: '#111827' },
-      { body: '#9333ea', highlight: '#d8b4fe', dark: '#581c87', wing: '#1f2937' },
-      { body: '#f59e0b', highlight: '#fde68a', dark: '#92400e', wing: '#111827' }
+      { top: '#ff6b6b', mid: '#c81d25', bot: '#5c060c', trim: '#1a1a22' }, // 法拉利金屬紅
+      { top: '#60a5fa', mid: '#1d4ed8', bot: '#0f2557', trim: '#111827' }, // 寶石藍
+      { top: '#34d399', mid: '#059669', bot: '#064e3b', trim: '#111827' }, // 賽道翡翠綠
+      { top: '#c084fc', mid: '#7e22ce', bot: '#3b0764', trim: '#18181b' }, // 消光紫
+      { top: '#fde047', mid: '#d97706', bot: '#78350f', trim: '#111827' }  // 跑車金黃
     ];
 
-    // ======== 升級版 Web Audio API 多軌配樂系統（三賽道專屬曲風） ========
+    // ======== 升級版 Web Audio API 多軌配樂系統 ========
     let audioCtx = null;
     let audioEnabled = true;
     let bgmTimer = null;
@@ -923,6 +954,22 @@
       filter.connect(gain);
       gain.connect(audioCtx.destination);
       noise.start(now);
+    }
+
+    function playJumpSound() {
+      if (!audioCtx || !audioEnabled) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(780, now + 0.18);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.23);
     }
 
     function bgmTick() {
@@ -1071,6 +1118,8 @@
       nitroActive = false;
       moveLeft = false;
       moveRight = false;
+      jumpY = 0;
+      jumpVel = 0;
 
       playerEl.classList.remove('mech-mode');
       playerImg.src = './car_rear.png';
@@ -1162,70 +1211,123 @@
       return { x: centerX, y, halfW: roadHalfWidth, scale: p };
     }
 
-    // ======== 繪製立體流線對手跑車（上限 185px，比例協調） ========
-    function drawRivalCar(cx, y, halfW, palette) {
+    // ======== 擬真超跑車尾繪製（立體金屬光澤、輪拱、LED尾燈、四出排氣管、尾翼） ========
+    function drawRivalCar(cx, y, halfW, p) {
       const cw = Math.min(185, Math.max(16, halfW * 0.36));
-      const ch = cw * 0.58;
+      const ch = cw * 0.56;
       const x = cx - cw * 0.5;
       const topY = y - ch;
 
-      // 車底陰影
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      // 1. 柔和地面接觸陰影
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
       ctx.beginPath();
-      ctx.ellipse(cx, y + ch * 0.02, cw * 0.58, ch * 0.18, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, y + ch * 0.01, cw * 0.54, ch * 0.14, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 輪胎
-      ctx.fillStyle = '#111827';
-      const wheelW = cw * 0.18;
-      const wheelH = ch * 0.32;
-      ctx.fillRect(x + cw * 0.03, y - wheelH * 0.9, wheelW, wheelH);
-      ctx.fillRect(x + cw * 0.79, y - wheelH * 0.9, wheelW, wheelH);
+      // 2. 寬版性能後輪胎
+      ctx.fillStyle = '#0d0f14';
+      const tw = cw * 0.17;
+      const th = ch * 0.28;
+      ctx.fillRect(x + cw * 0.02, y - th * 0.92, tw, th);
+      ctx.fillRect(x + cw * 0.81, y - th * 0.92, tw, th);
 
-      // 主車身（漸層金屬烤漆）
-      const bodyGrad = ctx.createLinearGradient(x, topY, x, y);
-      bodyGrad.addColorStop(0, palette.highlight);
-      bodyGrad.addColorStop(0.5, palette.body);
-      bodyGrad.addColorStop(1, palette.dark);
+      // 3. 寬體車身與後輪拱（立體多層金屬漸層）
+      const bodyGrad = ctx.createLinearGradient(x, topY + ch * 0.2, x, y);
+      bodyGrad.addColorStop(0, p.top);
+      bodyGrad.addColorStop(0.45, p.mid);
+      bodyGrad.addColorStop(1, p.bot);
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
-      ctx.moveTo(x + cw * 0.08, y - ch * 0.12);
-      ctx.lineTo(x + cw * 0.92, y - ch * 0.12);
-      ctx.lineTo(x + cw * 0.98, y - ch * 0.46);
-      ctx.lineTo(x + cw * 0.80, topY + ch * 0.28);
-      ctx.lineTo(x + cw * 0.20, topY + ch * 0.28);
-      ctx.lineTo(x + cw * 0.02, y - ch * 0.46);
+      ctx.moveTo(x + cw * 0.05, y - ch * 0.10);
+      ctx.lineTo(x + cw * 0.95, y - ch * 0.10);
+      ctx.quadraticCurveTo(x + cw * 1.02, y - ch * 0.34, x + cw * 0.92, y - ch * 0.54);
+      ctx.lineTo(x + cw * 0.78, topY + ch * 0.30);
+      ctx.lineTo(x + cw * 0.22, topY + ch * 0.30);
+      ctx.lineTo(x + cw * 0.08, y - ch * 0.54);
+      ctx.quadraticCurveTo(x - cw * 0.02, y - ch * 0.34, x + cw * 0.05, y - ch * 0.10);
       ctx.closePath();
       ctx.fill();
 
-      // 座艙玻璃
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      // 4. 上緣高光反射線（增加烤漆立體感）
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.lineWidth = Math.max(1, cw * 0.015);
       ctx.beginPath();
-      ctx.moveTo(x + cw * 0.24, topY + ch * 0.32);
-      ctx.lineTo(x + cw * 0.76, topY + ch * 0.32);
-      ctx.lineTo(x + cw * 0.66, topY + ch * 0.06);
-      ctx.lineTo(x + cw * 0.34, topY + ch * 0.06);
+      ctx.moveTo(x + cw * 0.16, y - ch * 0.54);
+      ctx.lineTo(x + cw * 0.84, y - ch * 0.54);
+      ctx.stroke();
+
+      // 5. 座艙與後擋風玻璃（深色反光玻璃）
+      const glassGrad = ctx.createLinearGradient(cx, topY + ch * 0.05, cx, topY + ch * 0.36);
+      glassGrad.addColorStop(0, '#334155');
+      glassGrad.addColorStop(0.5, '#0f172a');
+      glassGrad.addColorStop(1, '#020617');
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.moveTo(x + cw * 0.25, topY + ch * 0.34);
+      ctx.lineTo(x + cw * 0.75, topY + ch * 0.34);
+      ctx.lineTo(x + cw * 0.65, topY + ch * 0.06);
+      ctx.lineTo(x + cw * 0.35, topY + ch * 0.06);
       ctx.closePath();
       ctx.fill();
 
-      // 跑車尾翼
-      ctx.fillStyle = palette.wing;
-      ctx.fillRect(x + cw * 0.1, topY + ch * 0.24, cw * 0.8, Math.max(2, ch * 0.09));
-      ctx.fillRect(x + cw * 0.22, topY + ch * 0.28, cw * 0.06, ch * 0.18);
-      ctx.fillRect(x + cw * 0.72, topY + ch * 0.28, cw * 0.06, ch * 0.18);
+      // 玻璃斜向高光條
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(x + cw * 0.36, topY + ch * 0.08);
+      ctx.lineTo(x + cw * 0.44, topY + ch * 0.08);
+      ctx.lineTo(x + cw * 0.34, topY + ch * 0.32);
+      ctx.lineTo(x + cw * 0.28, topY + ch * 0.32);
+      ctx.closePath();
+      ctx.fill();
 
-      // 發光紅色煞車燈
-      ctx.fillStyle = '#ff2a2a';
-      ctx.shadowColor = '#ff0000';
-      ctx.shadowBlur = Math.max(2, cw * 0.08);
-      ctx.fillRect(x + cw * 0.12, y - ch * 0.46, cw * 0.22, Math.max(2, ch * 0.13));
-      ctx.fillRect(x + cw * 0.66, y - ch * 0.46, cw * 0.22, Math.max(2, ch * 0.13));
+      // 6. 黑色碳纖維空氣力學後分流器 (Diffuser)
+      ctx.fillStyle = p.trim;
+      ctx.beginPath();
+      ctx.moveTo(x + cw * 0.12, y - ch * 0.10);
+      ctx.lineTo(x + cw * 0.88, y - ch * 0.10);
+      ctx.lineTo(x + cw * 0.84, y - ch * 0.28);
+      ctx.lineTo(x + cw * 0.16, y - ch * 0.28);
+      ctx.closePath();
+      ctx.fill();
+
+      // 7. 雙邊四出鍍鉻排氣管
+      if (cw > 28) {
+        const pipeR = Math.max(1.5, cw * 0.028);
+        const py = y - ch * 0.19;
+        const pipes = [x + cw * 0.22, x + cw * 0.29, x + cw * 0.71, x + cw * 0.78];
+        pipes.forEach((px) => {
+          ctx.fillStyle = '#9ca3af';
+          ctx.beginPath();
+          ctx.arc(px, py, pipeR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(px, py, pipeR * 0.58, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // 8. 中央車牌框
+      ctx.fillStyle = '#e5e7eb';
+      ctx.fillRect(cx - cw * 0.09, y - ch * 0.26, cw * 0.18, Math.max(2, ch * 0.09));
+
+      // 9. 銳利 LED 尾燈＋發光光暈
+      ctx.shadowColor = '#ff1e1e';
+      ctx.shadowBlur = Math.max(3, cw * 0.09);
+      ctx.fillStyle = '#ff1a1a';
+      ctx.fillRect(x + cw * 0.11, y - ch * 0.44, cw * 0.20, Math.max(2, ch * 0.09));
+      ctx.fillRect(x + cw * 0.69, y - ch * 0.44, cw * 0.20, Math.max(2, ch * 0.09));
+      // 燈條亮白核心
+      ctx.fillStyle = '#ffd6d6';
+      ctx.fillRect(x + cw * 0.13, y - ch * 0.42, cw * 0.16, Math.max(1, ch * 0.035));
+      ctx.fillRect(x + cw * 0.71, y - ch * 0.42, cw * 0.16, Math.max(1, ch * 0.035));
       ctx.shadowBlur = 0;
 
-      // 中間亮條 / 排氣管
-      ctx.fillStyle = '#e5e7eb';
-      ctx.fillRect(cx - cw * 0.16, y - ch * 0.22, cw * 0.07, Math.max(2, ch * 0.08));
-      ctx.fillRect(cx + cw * 0.09, y - ch * 0.22, cw * 0.07, Math.max(2, ch * 0.08));
+      // 10. 立體 GT 尾翼
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(x + cw * 0.08, topY + ch * 0.21, cw * 0.84, Math.max(2, ch * 0.065));
+      ctx.fillRect(x + cw * 0.22, topY + ch * 0.26, Math.max(1.5, cw * 0.035), ch * 0.14);
+      ctx.fillRect(x + cw * 0.745, topY + ch * 0.26, Math.max(1.5, cw * 0.035), ch * 0.14);
     }
 
     function drawFinishGate(proj) {
@@ -1377,6 +1479,7 @@
       const playerRect = playerEl.getBoundingClientRect();
       const playerCenterX = playerRect.left + playerRect.width * 0.5;
       const hitHalfW = playerRect.width * 0.28;
+      const isAirborne = jumpY > 24;
 
       const drawList = [];
       for (let i = coins.length - 1; i >= 0; i--) {
@@ -1448,7 +1551,8 @@
           const cx = proj.x + r.lane * proj.halfW;
           drawRivalCar(cx, proj.y, proj.halfW, r.palette);
 
-          if (r.z > 0.74 && r.z < 0.92 && bumpCooldown <= 0) {
+          // 空中跳躍時直接飛越對手車，不會碰撞！
+          if (!isAirborne && r.z > 0.74 && r.z < 0.92 && bumpCooldown <= 0) {
             const rw = Math.min(185, Math.max(16, proj.halfW * 0.36));
             if (Math.abs(cx - playerCenterX) < hitHalfW + rw * 0.42) {
               bumpCooldown = 0.6;
@@ -1461,6 +1565,24 @@
         }
       }
     }
+
+    function triggerJump() {
+      if (!gameStarted || isFinished || isTransforming) return;
+      unlockAudio();
+      if (jumpY <= 1) {
+        jumpVel = JUMP_FORCE;
+        playJumpSound();
+      }
+    }
+
+    btnJump.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      triggerJump();
+    }, { passive: false });
+    btnJump.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      triggerJump();
+    });
 
     function bindHold(btnId, onDown, onUp) {
       const btn = document.getElementById(btnId);
@@ -1503,6 +1625,7 @@
       unlockAudio();
       if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft = true;
       if (e.key === 'ArrowRight' || e.key === 'd') moveRight = true;
+      if (e.key === 'ArrowUp' || e.key === 'w') triggerJump();
       if (e.key === ' ' && !nitroActive) {
         nitroActive = true;
         gameContainer.classList.add('nitro-active');
@@ -1585,6 +1708,16 @@
 
       if (bumpCooldown > 0) bumpCooldown -= dt;
 
+      // 更新跳躍物理
+      if (jumpY > 0 || jumpVel > 0) {
+        jumpY += jumpVel * dt;
+        jumpVel -= GRAVITY * dt;
+        if (jumpY <= 0) {
+          jumpY = 0;
+          jumpVel = 0;
+        }
+      }
+
       const steerSpeed = isMech ? 1.55 : 1.95;
       let tilt = 0;
       if (moveLeft) {
@@ -1633,8 +1766,16 @@
       speedEl.textContent = Math.round(baseSpeed);
 
       const playerScreenX = 50 + playerX * 36;
+      const jumpScale = 1 + (jumpY / 420);
       playerEl.style.left = `${playerScreenX}%`;
+      playerEl.style.transform = `translateX(-50%) translateY(${-jumpY}px) scale(${jumpScale})`;
       playerImg.style.transform = `rotate(${tilt}deg)`;
+
+      // 更新地面陰影
+      const shadowScale = Math.max(0.48, 1 - jumpY / 260);
+      playerShadow.style.left = `${playerScreenX}%`;
+      playerShadow.style.transform = `translateX(-50%) scale(${shadowScale})`;
+      playerShadow.style.opacity = `${Math.max(0.22, 1 - jumpY / 220)}`;
 
       skyOffset += curve * dt * speedNorm * 14;
       const clampedSky = Math.max(-8, Math.min(8, Math.sin(skyOffset * 0.35) * 6 - playerX * 2.5));
