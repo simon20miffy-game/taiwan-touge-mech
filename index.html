@@ -107,13 +107,13 @@
     }
 
     .nitro-active #speed-lines {
-      opacity: 0.85;
-      animation: pulseLines 0.24s infinite linear;
+      opacity: 0.72;
+      animation: pulseLines 0.28s infinite linear;
     }
 
     @keyframes pulseLines {
       0% { transform: scale(1); }
-      100% { transform: scale(1.1); }
+      100% { transform: scale(1.08); }
     }
 
     .floating-text {
@@ -132,10 +132,10 @@
       100% { opacity: 0; transform: translate(-50%, -60px) scale(1.25); }
     }
 
-    /* 主角地面陰影（跳躍時會留在地面並變小變淡） */
+    /* 主角地面陰影 */
     #player-shadow {
       position: absolute;
-      bottom: calc(88px + env(safe-area-inset-bottom));
+      bottom: calc(92px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       width: 120px;
@@ -150,7 +150,7 @@
     /* 主角（放大版超跑 / 機甲） */
     #player {
       position: absolute;
-      bottom: calc(84px + env(safe-area-inset-bottom));
+      bottom: calc(88px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       width: 190px;
@@ -350,7 +350,7 @@
       transform: scale(0.95);
     }
 
-    /* ===== 全圖示彩色按鍵（5 顆：左轉 / 變身 / 跳躍 / 噴火 / 右轉） ===== */
+    /* ===== 全圖示彩色按鍵（放大中間三顆圖示，跳躍換成可愛兔兔） ===== */
     #controls {
       position: absolute;
       bottom: calc(14px + env(safe-area-inset-bottom));
@@ -365,7 +365,7 @@
     }
 
     .ctrl-btn {
-      height: 56px;
+      height: 60px;
       border-radius: 18px;
       border: 2.5px solid rgba(255, 255, 255, 0.75);
       color: #fff;
@@ -378,6 +378,11 @@
       justify-content: center;
       cursor: pointer;
       transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .ctrl-btn.big-icon {
+      font-size: 34px;
+      line-height: 1;
     }
 
     .ctrl-btn:active {
@@ -399,8 +404,8 @@
     }
 
     #btn-jump {
-      background: linear-gradient(135deg, #a855f7, #6d28d9);
-      border-color: #e9d5ff;
+      background: linear-gradient(135deg, #c084fc, #7e22ce);
+      border-color: #f3e8ff;
     }
 
     #btn-nitro {
@@ -623,7 +628,7 @@
       </div>
       <div class="hud-box" style="text-align: right;">
         <div class="hud-label">GOAL</div>
-        <div class="hud-value" id="time-val">01:05</div>
+        <div class="hud-value" id="time-val">01:02</div>
       </div>
     </div>
 
@@ -648,9 +653,9 @@
     <!-- 全圖示彩色按鍵：左轉 / 變身 / 跳躍 / 噴火加速 / 右轉 -->
     <div id="controls">
       <button class="ctrl-btn" id="btn-left" aria-label="左轉">◀</button>
-      <button class="ctrl-btn" id="btn-transform" aria-label="變身">🤖</button>
-      <button class="ctrl-btn" id="btn-jump" aria-label="跳躍">⤒</button>
-      <button class="ctrl-btn" id="btn-nitro" aria-label="噴火加速">🔥</button>
+      <button class="ctrl-btn big-icon" id="btn-transform" aria-label="變身">🤖</button>
+      <button class="ctrl-btn big-icon" id="btn-jump" aria-label="跳躍">🐰</button>
+      <button class="ctrl-btn big-icon" id="btn-nitro" aria-label="噴火加速">🔥</button>
       <button class="ctrl-btn" id="btn-right" aria-label="右轉">▶</button>
     </div>
 
@@ -784,7 +789,8 @@
       }
     };
 
-    const TOTAL_DISTANCE = 10920;
+    // 配合護眼降速，距離調整為平常約 62 秒跑完，開氮氣約 34 秒跑完
+    const TOTAL_DISTANCE = 7800;
 
     function resizeCanvas() {
       canvas.width = window.innerWidth;
@@ -803,11 +809,11 @@
     let moveLeft = false;
     let moveRight = false;
 
-    // 跳躍物理狀態
+    // 跳躍物理狀態（起跳更高、滯空稍長，更容易閃過車車）
     let jumpY = 0;
     let jumpVel = 0;
-    const JUMP_FORCE = 520;
-    const GRAVITY = 1550;
+    const JUMP_FORCE = 540;
+    const GRAVITY = 1320;
 
     let playerX = 0;
     let baseSpeed = 0;
@@ -822,7 +828,7 @@
     let coins = [];
     let rivals = [];
     let coinSpawnTimer = 0;
-    let rivalSpawnTimer = 1.2;
+    let rivalSpawnTimer = 1.6;
     let finishGateActive = false;
     let finishGateZ = 0;
     let bumpCooldown = 0;
@@ -831,11 +837,11 @@
 
     // 對手超跑配色（高質感金屬烤漆）
     const RIVAL_COLORS = [
-      { top: '#ff6b6b', mid: '#c81d25', bot: '#5c060c', trim: '#1a1a22' }, // 法拉利金屬紅
-      { top: '#60a5fa', mid: '#1d4ed8', bot: '#0f2557', trim: '#111827' }, // 寶石藍
-      { top: '#34d399', mid: '#059669', bot: '#064e3b', trim: '#111827' }, // 賽道翡翠綠
-      { top: '#c084fc', mid: '#7e22ce', bot: '#3b0764', trim: '#18181b' }, // 消光紫
-      { top: '#fde047', mid: '#d97706', bot: '#78350f', trim: '#111827' }  // 跑車金黃
+      { top: '#ff6b6b', mid: '#c81d25', bot: '#5c060c', trim: '#1a1a22' },
+      { top: '#60a5fa', mid: '#1d4ed8', bot: '#0f2557', trim: '#111827' },
+      { top: '#34d399', mid: '#059669', bot: '#064e3b', trim: '#111827' },
+      { top: '#c084fc', mid: '#7e22ce', bot: '#3b0764', trim: '#18181b' },
+      { top: '#fde047', mid: '#d97706', bot: '#78350f', trim: '#111827' }
     ];
 
     // ======== 升級版 Web Audio API 多軌配樂系統 ========
@@ -848,8 +854,8 @@
 
     const TRACK_MUSIC = {
       wuling: {
-        baseStepMs: 148,
-        nitroStepMs: 118,
+        baseStepMs: 152,
+        nitroStepMs: 124,
         leadType: 'sawtooth',
         bassType: 'sawtooth',
         arpType: 'triangle',
@@ -860,8 +866,8 @@
         hat:  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1]
       },
       eastcoast: {
-        baseStepMs: 168,
-        nitroStepMs: 132,
+        baseStepMs: 170,
+        nitroStepMs: 138,
         leadType: 'triangle',
         bassType: 'triangle',
         arpType: 'sine',
@@ -872,8 +878,8 @@
         hat:  [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1]
       },
       kenting: {
-        baseStepMs: 158,
-        nitroStepMs: 124,
+        baseStepMs: 162,
+        nitroStepMs: 130,
         leadType: 'square',
         bassType: 'triangle',
         arpType: 'triangle',
@@ -962,14 +968,14 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(780, now + 0.18);
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.exponentialRampToValueAtTime(820, now + 0.2);
       gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.23);
+      osc.stop(now + 0.25);
     }
 
     function bgmTick() {
@@ -990,7 +996,7 @@
       bgmStep++;
       const progress = distanceTraveled / TOTAL_DISTANCE;
       let stepMs = nitroActive ? m.nitroStepMs : m.baseStepMs;
-      if (progress > 0.78) stepMs = Math.max(105, stepMs - 14);
+      if (progress > 0.78) stepMs = Math.max(110, stepMs - 12);
       bgmTimer = setTimeout(bgmTick, stepMs);
     }
 
@@ -1014,13 +1020,13 @@
       nitroGain = audioCtx.createGain();
       nitroOsc.type = 'sawtooth';
       nitroOsc.frequency.setValueAtTime(95, now);
-      nitroOsc.frequency.exponentialRampToValueAtTime(240, now + 0.35);
+      nitroOsc.frequency.exponentialRampToValueAtTime(220, now + 0.35);
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(520, now);
-      filter.frequency.exponentialRampToValueAtTime(1400, now + 0.4);
+      filter.frequency.exponentialRampToValueAtTime(1250, now + 0.4);
       nitroGain.gain.setValueAtTime(0.01, now);
-      nitroGain.gain.linearRampToValueAtTime(0.08, now + 0.15);
+      nitroGain.gain.linearRampToValueAtTime(0.075, now + 0.15);
       nitroOsc.connect(filter);
       filter.connect(nitroGain);
       nitroGain.connect(audioCtx.destination);
@@ -1128,7 +1134,7 @@
       btnTransform.textContent = '🤖';
 
       playerX = 0;
-      baseSpeed = 140;
+      baseSpeed = 110;
       distanceTraveled = 0;
       curve = 0;
       targetCurve = 0;
@@ -1136,15 +1142,15 @@
       coinScore = 0;
       coins = [];
       rivals = [];
-      coinSpawnTimer = 0.6;
-      rivalSpawnTimer = 1.4;
+      coinSpawnTimer = 0.7;
+      rivalSpawnTimer = 1.6;
       finishGateActive = false;
       finishGateZ = 0;
       bumpCooldown = 0;
       bgmStep = 0;
 
       coinEl.textContent = '0';
-      timeEl.textContent = formatTime(TOTAL_DISTANCE / 168);
+      timeEl.textContent = formatTime(TOTAL_DISTANCE / 125);
       timeEl.classList.remove('urgent');
       progressBar.style.width = '0%';
 
@@ -1211,27 +1217,24 @@
       return { x: centerX, y, halfW: roadHalfWidth, scale: p };
     }
 
-    // ======== 擬真超跑車尾繪製（立體金屬光澤、輪拱、LED尾燈、四出排氣管、尾翼） ========
+    // ======== 擬真超跑車尾繪製 ========
     function drawRivalCar(cx, y, halfW, p) {
       const cw = Math.min(185, Math.max(16, halfW * 0.36));
       const ch = cw * 0.56;
       const x = cx - cw * 0.5;
       const topY = y - ch;
 
-      // 1. 柔和地面接觸陰影
       ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
       ctx.beginPath();
       ctx.ellipse(cx, y + ch * 0.01, cw * 0.54, ch * 0.14, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. 寬版性能後輪胎
       ctx.fillStyle = '#0d0f14';
       const tw = cw * 0.17;
       const th = ch * 0.28;
       ctx.fillRect(x + cw * 0.02, y - th * 0.92, tw, th);
       ctx.fillRect(x + cw * 0.81, y - th * 0.92, tw, th);
 
-      // 3. 寬體車身與後輪拱（立體多層金屬漸層）
       const bodyGrad = ctx.createLinearGradient(x, topY + ch * 0.2, x, y);
       bodyGrad.addColorStop(0, p.top);
       bodyGrad.addColorStop(0.45, p.mid);
@@ -1248,7 +1251,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 4. 上緣高光反射線（增加烤漆立體感）
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
       ctx.lineWidth = Math.max(1, cw * 0.015);
       ctx.beginPath();
@@ -1256,7 +1258,6 @@
       ctx.lineTo(x + cw * 0.84, y - ch * 0.54);
       ctx.stroke();
 
-      // 5. 座艙與後擋風玻璃（深色反光玻璃）
       const glassGrad = ctx.createLinearGradient(cx, topY + ch * 0.05, cx, topY + ch * 0.36);
       glassGrad.addColorStop(0, '#334155');
       glassGrad.addColorStop(0.5, '#0f172a');
@@ -1270,7 +1271,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 玻璃斜向高光條
       ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
       ctx.beginPath();
       ctx.moveTo(x + cw * 0.36, topY + ch * 0.08);
@@ -1280,7 +1280,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 6. 黑色碳纖維空氣力學後分流器 (Diffuser)
       ctx.fillStyle = p.trim;
       ctx.beginPath();
       ctx.moveTo(x + cw * 0.12, y - ch * 0.10);
@@ -1290,7 +1289,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // 7. 雙邊四出鍍鉻排氣管
       if (cw > 28) {
         const pipeR = Math.max(1.5, cw * 0.028);
         const py = y - ch * 0.19;
@@ -1307,23 +1305,19 @@
         });
       }
 
-      // 8. 中央車牌框
       ctx.fillStyle = '#e5e7eb';
       ctx.fillRect(cx - cw * 0.09, y - ch * 0.26, cw * 0.18, Math.max(2, ch * 0.09));
 
-      // 9. 銳利 LED 尾燈＋發光光暈
       ctx.shadowColor = '#ff1e1e';
       ctx.shadowBlur = Math.max(3, cw * 0.09);
       ctx.fillStyle = '#ff1a1a';
       ctx.fillRect(x + cw * 0.11, y - ch * 0.44, cw * 0.20, Math.max(2, ch * 0.09));
       ctx.fillRect(x + cw * 0.69, y - ch * 0.44, cw * 0.20, Math.max(2, ch * 0.09));
-      // 燈條亮白核心
       ctx.fillStyle = '#ffd6d6';
       ctx.fillRect(x + cw * 0.13, y - ch * 0.42, cw * 0.16, Math.max(1, ch * 0.035));
       ctx.fillRect(x + cw * 0.71, y - ch * 0.42, cw * 0.16, Math.max(1, ch * 0.035));
       ctx.shadowBlur = 0;
 
-      // 10. 立體 GT 尾翼
       ctx.fillStyle = '#111827';
       ctx.fillRect(x + cw * 0.08, topY + ch * 0.21, cw * 0.84, Math.max(2, ch * 0.065));
       ctx.fillRect(x + cw * 0.22, topY + ch * 0.26, Math.max(1.5, cw * 0.035), ch * 0.14);
@@ -1479,12 +1473,12 @@
       const playerRect = playerEl.getBoundingClientRect();
       const playerCenterX = playerRect.left + playerRect.width * 0.5;
       const hitHalfW = playerRect.width * 0.28;
-      const isAirborne = jumpY > 24;
+      const isAirborne = jumpY > 22;
 
       const drawList = [];
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
-        c.z += dt * (0.38 + speedNorm * 0.68);
+        c.z += dt * (0.26 + speedNorm * 0.42);
         if (c.z > 1.08) {
           coins.splice(i, 1);
           continue;
@@ -1493,7 +1487,7 @@
       }
       for (let i = rivals.length - 1; i >= 0; i--) {
         const r = rivals[i];
-        r.z += dt * (0.20 + speedNorm * 0.55);
+        r.z += dt * (0.14 + speedNorm * 0.34);
         if (r.z > 1.12) {
           rivals.splice(i, 1);
           continue;
@@ -1551,11 +1545,10 @@
           const cx = proj.x + r.lane * proj.halfW;
           drawRivalCar(cx, proj.y, proj.halfW, r.palette);
 
-          // 空中跳躍時直接飛越對手車，不會碰撞！
           if (!isAirborne && r.z > 0.74 && r.z < 0.92 && bumpCooldown <= 0) {
             const rw = Math.min(185, Math.max(16, proj.halfW * 0.36));
             if (Math.abs(cx - playerCenterX) < hitHalfW + rw * 0.42) {
-              bumpCooldown = 0.6;
+              bumpCooldown = 0.65;
               playBumpSound();
               showFloatingText(cx, proj.y - rw * 0.6, '💥');
               playerX += (playerX > r.lane ? 0.18 : -0.18);
@@ -1708,7 +1701,6 @@
 
       if (bumpCooldown > 0) bumpCooldown -= dt;
 
-      // 更新跳躍物理
       if (jumpY > 0 || jumpVel > 0) {
         jumpY += jumpVel * dt;
         jumpVel -= GRAVITY * dt;
@@ -1733,21 +1725,22 @@
       if (!finishGateActive) {
         curveTimer -= dt;
         if (curveTimer <= 0) {
-          const choices = [-0.8, -0.4, 0, 0.4, 0.8];
+          const choices = [-0.7, -0.35, 0, 0.35, 0.7];
           targetCurve = choices[Math.floor(Math.random() * choices.length)];
-          curveTimer = 2.6 + Math.random() * 2.4;
+          curveTimer = 2.8 + Math.random() * 2.5;
         }
       }
-      curve += (targetCurve - curve) * Math.min(1, dt * 1.1);
+      curve += (targetCurve - curve) * Math.min(1, dt * 0.95);
 
-      const targetSpeed = nitroActive ? (isMech ? 280 : 340) : (isMech ? 148 : 168);
-      baseSpeed += (targetSpeed - baseSpeed) * Math.min(1, dt * 4);
-      const speedNorm = baseSpeed / 340;
-      trackPos += dt * (0.8 + speedNorm * 2.1);
+      // 護眼降速版（平常 125/112，氮氣 230/200）
+      const targetSpeed = nitroActive ? (isMech ? 200 : 230) : (isMech ? 112 : 125);
+      baseSpeed += (targetSpeed - baseSpeed) * Math.min(1, dt * 3.5);
+      const speedNorm = baseSpeed / 230;
+      trackPos += dt * (0.55 + speedNorm * 1.45);
 
       distanceTraveled += baseSpeed * dt;
       const remainingDist = Math.max(0, TOTAL_DISTANCE - distanceTraveled);
-      const estSecondsLeft = remainingDist / Math.max(120, baseSpeed);
+      const estSecondsLeft = remainingDist / Math.max(100, baseSpeed);
       timeEl.textContent = formatTime(estSecondsLeft);
       if (estSecondsLeft <= 12) {
         timeEl.classList.add('urgent');
@@ -1771,18 +1764,17 @@
       playerEl.style.transform = `translateX(-50%) translateY(${-jumpY}px) scale(${jumpScale})`;
       playerImg.style.transform = `rotate(${tilt}deg)`;
 
-      // 更新地面陰影
       const shadowScale = Math.max(0.48, 1 - jumpY / 260);
       playerShadow.style.left = `${playerScreenX}%`;
       playerShadow.style.transform = `translateX(-50%) scale(${shadowScale})`;
       playerShadow.style.opacity = `${Math.max(0.22, 1 - jumpY / 220)}`;
 
-      skyOffset += curve * dt * speedNorm * 14;
+      skyOffset += curve * dt * speedNorm * 10;
       const clampedSky = Math.max(-8, Math.min(8, Math.sin(skyOffset * 0.35) * 6 - playerX * 2.5));
       skyLayer.style.transform = `translate3d(${clampedSky}%, 0, 0)`;
 
       if (finishGateActive) {
-        finishGateZ += dt * (0.18 + speedNorm * 0.25);
+        finishGateZ += dt * (0.14 + speedNorm * 0.18);
         if (finishGateZ >= 0.96 || distanceTraveled >= TOTAL_DISTANCE) {
           triggerFinish();
         }
@@ -1793,7 +1785,7 @@
             lane: (Math.random() - 0.5) * 1.5,
             z: 0.02
           });
-          coinSpawnTimer = nitroActive ? 0.5 : 0.85;
+          coinSpawnTimer = nitroActive ? 0.65 : 0.98;
         }
 
         rivalSpawnTimer -= dt;
@@ -1806,7 +1798,7 @@
             z: 0.02,
             palette
           });
-          rivalSpawnTimer = nitroActive ? 1.2 : 1.9 + Math.random() * 1.2;
+          rivalSpawnTimer = nitroActive ? 1.55 : 2.3 + Math.random() * 1.3;
         }
       }
 
