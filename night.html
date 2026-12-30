@@ -1080,7 +1080,7 @@
         const cx = proj.x + r.lane * proj.halfW;
         drawNightRivalCar(cx, proj.y, proj.halfW, r);
 
-        // 碰撞偵測：主角彈開 + 對手車大幅偏移 + 火花 + 震動
+        // 碰撞偵測：主角微幅彈開（鎖定護欄內）+ 對手車大幅偏移 + 火花 + 震動
         if (r.z > 0.76 && r.z < 0.90 && bumpCooldown <= 0) {
           const rw = Math.min(188, Math.max(18, proj.halfW * 0.38));
           if (Math.abs(cx - playerCenterX) < hitHalfW + rw * 0.38) {
@@ -1088,9 +1088,9 @@
             shakeTime = 0.22;
             const pushDir = playerCenterX >= cx ? 1 : -1;
 
-            // 主角被撞微幅彈開
-            playerX += pushDir * 0.20;
-            playerX = Math.max(-0.88, Math.min(0.88, playerX));
+            // 主角被撞微幅彈開並限制在柏油路內
+            playerX += pushDir * 0.08;
+            playerX = Math.max(-0.68, Math.min(0.68, playerX));
 
             // 對手車被撞大幅偏移甩尾
             r.vx = -pushDir * 2.6;
@@ -1207,7 +1207,8 @@
         steerAngle += (targetSteer - steerAngle) * Math.min(1, dt * 8);
 
         playerX += steerAngle * dt * (nitroActive ? 2.15 : 1.75);
-        playerX = Math.max(-0.88, Math.min(0.88, playerX));
+        // 鎖定主角在護欄內，不會衝到草地
+        playerX = Math.max(-0.68, Math.min(0.68, playerX));
 
         const targetSpeed = nitroActive ? (isMech ? 265 : 310) : (isMech ? 152 : 178);
         baseSpeed += (targetSpeed - baseSpeed) * Math.min(1, dt * 4);
