@@ -290,7 +290,6 @@
       font-weight: 900;
     }
 
-    /* 賽段進度條 */
     #progress-wrap {
       position: absolute;
       top: calc(74px + env(safe-area-inset-top));
@@ -582,15 +581,15 @@
       <div class="track-grid">
         <button class="track-btn" data-track="wuling">
           <span>🌙 武嶺夜戰</span>
-          <span class="track-tag">3200M ▶</span>
+          <span class="track-tag">150 BPM ▶</span>
         </button>
         <button class="track-btn" data-track="eastcoast">
           <span>🌊 東海岸月夜</span>
-          <span class="track-tag">3500M ▶</span>
+          <span class="track-tag">146 BPM ▶</span>
         </button>
         <button class="track-btn" data-track="kenting">
           <span>🗼 墾丁暗夜灣</span>
-          <span class="track-tag">3800M ▶</span>
+          <span class="track-tag">154 BPM ▶</span>
         </button>
       </div>
       <div style="font-size:12px;color:#94a3b8;margin-top:6px;">順著彎道甩尾＋擦身超車衝高 COMBO｜撞車會斷連擊扣分</div>
@@ -811,13 +810,90 @@
       showFloatingText(x, y, `${label} +${gained}`, color);
     }
 
-    // Eurobeat 配樂
+    // ======== 升級版：三賽道專屬熱血 Eurobeat 配樂 + 甩尾輪胎摩擦音 ========
     let audioCtx = null;
     let audioEnabled = true;
     let bgmTimer = null;
     let bgmStep = 0;
-    const bassLine = [110, 110, 130.81, 110, 146.83, 146.83, 130.81, 98, 110, 110, 130.81, 146.83, 164.81, 146.83, 130.81, 98];
-    const leadLine = [440, 0, 523.25, 493.88, 440, 0, 659.25, 587.33, 523.25, 0, 440, 392, 440, 0, 523.25, 0];
+
+    // 輪胎摩擦音節點
+    let screechGain = null;
+    let screechFilter = null;
+    let screechSource = null;
+
+    const TRACK_MUSIC = {
+      // 武嶺夜戰：150 BPM 高燃秋名山 Eurobeat (A minor)
+      wuling: {
+        stepMs: 100,
+        nitroMs: 86,
+        bass: [110, 220, 110, 220, 130.81, 261.63, 130.81, 261.63, 146.83, 293.66, 146.83, 293.66, 98, 196, 123.47, 130.81],
+        lead: [440, 0, 523.25, 493.88, 440, 523.25, 659.25, 0, 587.33, 523.25, 493.88, 0, 659.25, 587.33, 523.25, 493.88],
+        arp:  [220, 329.63, 440, 329.63, 261.63, 392, 523.25, 392, 293.66, 440, 587.33, 440, 196, 293.66, 392, 293.66],
+        snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+        hat:   [0,1,1,1, 0,1,1,1, 0,1,1,1, 0,1,1,1],
+        leadWave: 'sawtooth'
+      },
+      // 東海岸月夜：146 BPM 疾走海風 Trance/Euro (C minor / Eb)
+      eastcoast: {
+        stepMs: 103,
+        nitroMs: 89,
+        bass: [130.81, 261.63, 130.81, 261.63, 155.56, 311.13, 155.56, 311.13, 174.61, 349.23, 174.61, 349.23, 196, 392, 174.61, 155.56],
+        lead: [523.25, 622.25, 783.99, 0, 698.46, 622.25, 587.33, 0, 622.25, 698.46, 783.99, 932.33, 783.99, 698.46, 622.25, 0],
+        arp:  [261.63, 311.13, 392, 523.25, 311.13, 392, 466.16, 622.25, 349.23, 415.3, 523.25, 698.46, 392, 466.16, 587.33, 783.99],
+        snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,1,0],
+        hat:   [1,1,0,1, 1,1,0,1, 1,1,0,1, 1,1,1,1],
+        leadWave: 'square'
+      },
+      // 墾丁暗夜灣：154 BPM 極速狂飆 Techno-Euro (D minor)
+      kenting: {
+        stepMs: 97,
+        nitroMs: 84,
+        bass: [146.83, 146.83, 293.66, 146.83, 116.54, 116.54, 233.08, 116.54, 130.81, 130.81, 261.63, 130.81, 164.81, 164.81, 220, 196],
+        lead: [587.33, 0, 587.33, 698.46, 880, 783.99, 698.46, 587.33, 523.25, 0, 659.25, 783.99, 698.46, 659.25, 587.33, 523.25],
+        arp:  [293.66, 349.23, 440, 587.33, 233.08, 293.66, 349.23, 466.16, 261.63, 329.63, 392, 523.25, 329.63, 440, 523.25, 659.25],
+        snare: [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,1,1],
+        hat:   [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+        leadWave: 'sawtooth'
+      }
+    };
+
+    function initTireScreech() {
+      if (!audioCtx || screechSource) return;
+      const bufferSize = audioCtx.sampleRate * 1.5;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      screechSource = audioCtx.createBufferSource();
+      screechSource.buffer = buffer;
+      screechSource.loop = true;
+
+      screechFilter = audioCtx.createBiquadFilter();
+      screechFilter.type = 'bandpass';
+      screechFilter.frequency.value = 1850;
+      screechFilter.Q.value = 7.5;
+
+      screechGain = audioCtx.createGain();
+      screechGain.gain.value = 0.0001;
+
+      screechSource.connect(screechFilter);
+      screechFilter.connect(screechGain);
+      screechGain.connect(audioCtx.destination);
+      screechSource.start();
+    }
+
+    function updateTireScreech(active) {
+      if (!audioCtx || !screechGain || !screechFilter) return;
+      const now = audioCtx.currentTime;
+      const shouldPlay = active && audioEnabled && started && !isFinished && !isTransforming;
+      const targetVol = shouldPlay ? (nitroActive ? 0.14 : 0.10) : 0.0001;
+      screechGain.gain.setTargetAtTime(targetVol, now, 0.04);
+      if (shouldPlay) {
+        const freq = (nitroActive ? 2150 : 1780) + Math.sin(now * 28) * 140;
+        screechFilter.frequency.setTargetAtTime(freq, now, 0.05);
+      }
+    }
 
     function unlockAudio() {
       if (!audioCtx) {
@@ -825,10 +901,11 @@
         if (AC) audioCtx = new AC();
       }
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      initTireScreech();
       if (audioEnabled && audioCtx && !bgmTimer && started && !isFinished) bgmLoop();
     }
 
-    function playTone(freq, dur, type, vol, cutoff = 2200) {
+    function playTone(freq, dur, type, vol, cutoff = 2600) {
       if (!audioCtx || !audioEnabled || !freq) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
@@ -853,14 +930,56 @@
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(150, now);
-      osc.frequency.exponentialRampToValueAtTime(42, now + 0.1);
-      g.gain.setValueAtTime(0.22, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(g);
       g.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.13);
+      osc.stop(now + 0.12);
+    }
+
+    function playSnare() {
+      if (!audioCtx || !audioEnabled) return;
+      const now = audioCtx.currentTime;
+      const bufSize = Math.floor(audioCtx.sampleRate * 0.08);
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+      const n = audioCtx.createBufferSource();
+      n.buffer = buf;
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = 'highpass';
+      flt.frequency.setValueAtTime(1200, now);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.11, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      n.connect(flt);
+      flt.connect(g);
+      g.connect(audioCtx.destination);
+      n.start(now);
+    }
+
+    function playHat() {
+      if (!audioCtx || !audioEnabled) return;
+      const now = audioCtx.currentTime;
+      const bufSize = Math.floor(audioCtx.sampleRate * 0.028);
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+      const n = audioCtx.createBufferSource();
+      n.buffer = buf;
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = 'highpass';
+      flt.frequency.setValueAtTime(7000, now);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.045, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
+      n.connect(flt);
+      flt.connect(g);
+      g.connect(audioCtx.destination);
+      n.start(now);
     }
 
     function playCrashSound() {
@@ -869,9 +988,9 @@
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(130, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.2);
-      g.gain.setValueAtTime(0.24, now);
+      osc.frequency.setValueAtTime(135, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + 0.2);
+      g.gain.setValueAtTime(0.26, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
       osc.connect(g);
       g.connect(audioCtx.destination);
@@ -887,20 +1006,30 @@
     }
 
     function bgmLoop() {
+      const m = TRACK_MUSIC[currentTrack] || TRACK_MUSIC.wuling;
       if (started && !isFinished && audioEnabled && audioCtx && !isTransforming) {
         const i = bgmStep % 16;
-        if (i % 4 === 0 || i === 14) playKick();
-        playTone(bassLine[i], 0.11, 'sawtooth', 0.075, 620);
-        if (leadLine[i]) playTone(leadLine[i], 0.13, 'sawtooth', 0.036, 2400);
+        if (i % 4 === 0) playKick();
+        if (m.snare[i]) playSnare();
+        if (m.hat[i]) playHat();
+        playTone(m.bass[i], 0.09, 'sawtooth', 0.085, 680);
+        playTone(m.arp[i], 0.085, 'triangle', 0.028, nitroActive ? 2800 : 1900);
+        if (m.lead[i]) {
+          playTone(m.lead[i], 0.11, m.leadWave, m.leadWave === 'square' ? 0.032 : 0.048, nitroActive ? 3600 : 2500);
+        }
         bgmStep++;
       }
-      bgmTimer = setTimeout(bgmLoop, nitroActive ? 108 : 134);
+      bgmTimer = setTimeout(bgmLoop, nitroActive ? m.nitroMs : m.stepMs);
     }
 
     btnAudio.addEventListener('click', () => {
       audioEnabled = !audioEnabled;
       btnAudio.textContent = audioEnabled ? '🔊 音樂開' : '🔇 音樂關';
-      if (audioEnabled) unlockAudio();
+      if (audioEnabled) {
+        unlockAudio();
+      } else {
+        updateTireScreech(false);
+      }
     });
 
     let currentTrack = 'wuling';
@@ -929,6 +1058,7 @@
       curve = 0;
       targetCurve = 0;
       curveTimer = 2.0;
+      bgmStep = 0;
 
       progressBar.style.width = '0%';
       distLeftEl.textContent = totalDistance;
@@ -949,6 +1079,7 @@
     document.getElementById('btn-home').addEventListener('click', () => {
       started = false;
       isFinished = false;
+      updateTireScreech(false);
       finishOverlay.classList.add('hidden');
       startOverlay.classList.remove('hidden');
     });
@@ -959,11 +1090,11 @@
       nitroActive = false;
       moveLeft = false;
       moveRight = false;
+      updateTireScreech(false);
       gameContainer.classList.remove('nitro-active');
       curveWarning.classList.remove('show');
       playFinishSound();
 
-      // 儲存與讀取最高分
       const storageKey = `night_best_${currentTrack}`;
       const prevBest = parseInt(localStorage.getItem(storageKey) || '0', 10);
       const best = Math.max(prevBest, score);
@@ -1020,6 +1151,7 @@
     btnTransform.addEventListener('click', () => {
       if (!started || isFinished || isTransforming) return;
       unlockAudio();
+      updateTireScreech(false);
       isTransforming = true;
       if (!isMech) {
         videoOverlay.classList.add('active');
@@ -1063,8 +1195,7 @@
     }
 
     function drawFinishGate(proj) {
-      const x = proj.x;
-      const y = proj.y;
+      const x = proj.x, y = proj.y;
       const halfW = proj.halfW * 1.15;
       const pillarW = Math.max(4, halfW * 0.08);
       const gateH = Math.max(12, halfW * 0.92);
@@ -1211,18 +1342,15 @@
     }
 
     function drawRoadAndRivals(dt, speedNorm) {
-      const w = roadCanvas.width;
-      const h = roadCanvas.height;
+      const w = roadCanvas.width, h = roadCanvas.height;
       rCtx.setTransform(1, 0, 0, 1, 0, 0);
       rCtx.clearRect(0, 0, w, h);
       const t = TRACKS[currentTrack];
       const segments = 46;
 
       for (let i = 0; i < segments; i++) {
-        const z1 = i / segments;
-        const z2 = (i + 1) / segments;
-        const r1 = projectRoad(z1, w, h);
-        const r2 = projectRoad(z2, w, h);
+        const z1 = i / segments, z2 = (i + 1) / segments;
+        const r1 = projectRoad(z1, w, h), r2 = projectRoad(z2, w, h);
 
         const stripeIndex = Math.floor((z1 * 14) - trackPos * 8);
         const isDark = Math.abs(stripeIndex) % 2 === 0;
@@ -1356,7 +1484,6 @@
             r.spinTilt = -pushDir * 0.24;
             r.passed = true;
 
-            // 碰撞懲罰：中斷 COMBO 並扣 200 分
             combo = 1;
             comboTimer = 0;
             score = Math.max(0, score - 200);
@@ -1370,8 +1497,7 @@
     }
 
     function updateFX(dt, speedNorm, isDrifting) {
-      const w = fxCanvas.width;
-      const h = fxCanvas.height;
+      const w = fxCanvas.width, h = fxCanvas.height;
       fCtx.setTransform(1, 0, 0, 1, 0, 0);
       fCtx.clearRect(0, 0, w, h);
 
@@ -1478,7 +1604,6 @@
         speedNorm = baseSpeed / 310;
         trackPos += dt * (0.9 + speedNorm * 2.4);
 
-        // 推進賽段距離（換算為公尺）
         distance += baseSpeed * dt * 0.28;
         const remain = Math.max(0, totalDistance - distance);
         distLeftEl.textContent = Math.ceil(remain);
@@ -1497,6 +1622,7 @@
         }
 
         isDrifting = Math.abs(steerAngle) > 0.35;
+        updateTireScreech(isDrifting);
 
         const rect = playerEl.getBoundingClientRect();
         const pxPct = 50 + playerX * 36;
@@ -1506,7 +1632,6 @@
         headlightBeam.style.transform = `translateX(-50%) rotate(${steerAngle * 7}deg)`;
 
         if (isDrifting) {
-          // 順著彎道方向甩尾給兩倍分數並維持連擊
           const goodDrift = (targetCurve < -0.4 && moveLeft) || (targetCurve > 0.4 && moveRight);
           score += Math.round(baseSpeed * dt * (goodDrift ? 1.8 : 0.7) * combo);
           if (goodDrift) comboTimer = Math.max(comboTimer, 1.5);
@@ -1541,6 +1666,8 @@
         driftEl.textContent = score.toLocaleString();
         comboBadge.textContent = `x${combo}`;
         timeEl.textContent = formatTime(elapsedTime);
+      } else {
+        updateTireScreech(false);
       }
 
       drawRoadAndRivals(dt, speedNorm);
