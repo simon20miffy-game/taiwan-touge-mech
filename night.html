@@ -843,7 +843,7 @@
         rCtx.translate(-cx, -y);
       }
 
-      // 1. 柏油路面紅光倒影（夜戰氛圍核心！）
+      // 1. 柏油路面紅光倒影
       const reflGrad = rCtx.createRadialGradient(cx, y + ch * 0.04, cw * 0.05, cx, y + ch * 0.08, cw * 0.62);
       reflGrad.addColorStop(0, rival.hitTimer > 0 ? 'rgba(255, 40, 40, 0.55)' : 'rgba(255, 20, 20, 0.32)');
       reflGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -957,6 +957,8 @@
     function drawRoadAndRivals(dt, speedNorm) {
       const w = roadCanvas.width;
       const h = roadCanvas.height;
+      // 每幀強制把畫布角度歸零，徹底解決撞車後畫面傾斜與疊影
+      rCtx.setTransform(1, 0, 0, 1, 0, 0);
       rCtx.clearRect(0, 0, w, h);
       const t = TRACKS[currentTrack];
       const segments = 46;
@@ -1109,6 +1111,7 @@
     function updateFX(dt, speedNorm, isDrifting) {
       const w = fxCanvas.width;
       const h = fxCanvas.height;
+      fCtx.setTransform(1, 0, 0, 1, 0, 0);
       fCtx.clearRect(0, 0, w, h);
 
       // 放射狀速度線（氮氣或高速過彎時從螢幕四周噴射）
