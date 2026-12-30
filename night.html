@@ -33,6 +33,7 @@
       height: 100dvh;
       overflow: hidden;
       background: #0a101f;
+      transition: transform 0.05s linear;
     }
 
     #sky-layer {
@@ -46,7 +47,6 @@
       will-change: transform;
     }
 
-    /* 夜戰實景調色：深藍夜空、壓低亮度、提升對比 */
     #bg-image {
       width: 100%;
       height: 100%;
@@ -95,37 +95,7 @@
       pointer-events: none;
     }
 
-    #speed-lines {
-      position: absolute;
-      inset: 0;
-      z-index: 4;
-      pointer-events: none;
-      opacity: 0;
-      background: repeating-radial-gradient(
-        circle at 50% 48%,
-        transparent 0,
-        transparent 18px,
-        rgba(125, 211, 252, 0.22) 19px,
-        transparent 21px
-      );
-      transition: opacity 0.18s ease;
-    }
-
-    .nitro-active #speed-lines {
-      opacity: 0.95;
-      animation: pulseLines 0.16s infinite linear;
-    }
-
-    .drifting #speed-lines {
-      opacity: 0.45;
-    }
-
-    @keyframes pulseLines {
-      0% { transform: scale(1); }
-      100% { transform: scale(1.12); }
-    }
-
-    /* 主角車頭燈照亮前方的光錐 */
+    /* 主角車頭燈照亮前方的光錐（機甲模式自動隱藏） */
     #headlight-beam {
       position: absolute;
       bottom: calc(135px + env(safe-area-inset-bottom));
@@ -135,10 +105,42 @@
       height: 260px;
       z-index: 4;
       pointer-events: none;
-      background: radial-gradient(ellipse at 50% 100%, rgba(254, 249, 195, 0.26) 0%, rgba(186, 230, 253, 0.08) 48%, rgba(0, 0, 0, 0) 76%);
+      background: radial-gradient(ellipse at 50% 100%, rgba(254, 249, 195, 0.24) 0%, rgba(186, 230, 253, 0.08) 48%, rgba(0, 0, 0, 0) 76%);
       clip-path: polygon(32% 100%, 68% 100%, 100% 0%, 0% 0%);
       transform-origin: center bottom;
-      opacity: 0.9;
+      opacity: 0.85;
+      transition: opacity 0.2s ease;
+    }
+
+    .mech-active #headlight-beam {
+      opacity: 0 !important;
+    }
+
+    /* 彎道提示箭頭 */
+    #curve-warning {
+      position: absolute;
+      top: calc(92px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: #facc15;
+      text-shadow: 0 0 18px rgba(250, 204, 21, 0.9), 0 4px 10px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    #curve-warning.show {
+      opacity: 1;
+      animation: blinkWarn 0.35s infinite alternate;
+    }
+
+    @keyframes blinkWarn {
+      from { transform: translateX(-50%) scale(0.95); }
+      to   { transform: translateX(-50%) scale(1.08); }
     }
 
     #player {
@@ -224,6 +226,22 @@
     @keyframes bigFlame {
       0% { transform: scaleY(0.9) scaleX(0.95); opacity: 0.95; }
       100% { transform: scaleY(1.3) scaleX(1.2); opacity: 1; }
+    }
+
+    .floating-text {
+      position: absolute;
+      z-index: 8;
+      font-size: 20px;
+      font-weight: 900;
+      color: #38bdf8;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 12px rgba(56, 189, 248, 0.7);
+      pointer-events: none;
+      animation: floatUp 0.75s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(1.2); }
     }
 
     #hud {
@@ -418,8 +436,8 @@
     </div>
     <div id="horizon-fog"></div>
     <canvas id="road-canvas"></canvas>
-    <div id="speed-lines"></div>
     <div id="headlight-beam"></div>
+    <div id="curve-warning"></div>
 
     <div id="player">
       <img id="player-img" src="./car_rear.png" alt="Player" />
@@ -489,6 +507,7 @@
     const skyLayer = document.getElementById('sky-layer');
     const bgImage = document.getElementById('bg-image');
     const headlightBeam = document.getElementById('headlight-beam');
+    const curveWarning = document.getElementById('curve-warning');
     const playerEl = document.getElementById('player');
     const playerImg = document.getElementById('player-img');
     const speedEl = document.getElementById('speed-val');
@@ -548,6 +567,15 @@
       }
     };
 
+    // 夜戰對手超跑金屬烤漆（珍珠白FC風格、亮黃FD風格、暗紅GTR、深藍、銀灰）
+    const RIVAL_PALETTES = [
+      { top: '#f8fafc', mid: '#cbd5e1', bot: '#475569', trim: '#0f172a', tail: '#ff1f1f' },
+      { top: '#fde047', mid: '#eab308', bot: '#854d0e', trim: '#111827', tail: '#ff1f1f' },
+      { top: '#f87171', mid: '#b91c1c', bot: '#450a0a', trim: '#0f172a', tail: '#ff2e2e' },
+      { top: '#60a5fa', mid: '#1d4ed8', bot: '#0f172a', trim: '#020617', tail: '#ff1a1a' },
+      { top: '#e2e8f0', mid: '#64748b', bot: '#1e293b', trim: '#0f172a', tail: '#ff1a1a' }
+    ];
+
     let started = false;
     let isMech = false;
     let isTransforming = false;
@@ -564,34 +592,61 @@
     let curveTimer = 0;
     let skyOffset = 0;
     let driftScore = 0;
+    let shakeTime = 0;
 
-    // 甩尾白煙與橘色火花粒子
-    const particles = [];
-    function spawnDriftFX(x, y) {
-      // 白煙
-      particles.push({
-        type: 'smoke',
-        x: x + (Math.random() - 0.5) * 18,
-        y: y + (Math.random() - 0.5) * 8,
-        vx: (Math.random() - 0.5) * 45 - steerAngle * 40,
-        vy: -20 - Math.random() * 35,
-        r: 8 + Math.random() * 10,
-        life: 0.45 + Math.random() * 0.25,
-        maxLife: 0.7
+    let rivals = [];
+    let rivalSpawnTimer = 1.4;
+    let bumpCooldown = 0;
+
+    // 放射狀速度線資料
+    const speedLines = [];
+    for (let i = 0; i < 28; i++) {
+      speedLines.push({
+        angle: Math.random() * Math.PI * 2,
+        dist: Math.random() * 0.6 + 0.25,
+        len: Math.random() * 0.22 + 0.12,
+        speed: Math.random() * 2.2 + 1.5
       });
-      // 橘色火花
-      if (Math.random() < 0.65) {
+    }
+
+    // 甩尾白煙與火花粒子
+    const particles = [];
+    function spawnDriftFX(x, y, count = 1) {
+      for (let i = 0; i < count; i++) {
         particles.push({
-          type: 'spark',
-          x: x + (Math.random() - 0.5) * 14,
-          y: y,
-          vx: (Math.random() - 0.5) * 140 - steerAngle * 90,
-          vy: -40 - Math.random() * 90,
-          r: 2 + Math.random() * 2.5,
-          life: 0.22 + Math.random() * 0.14,
-          maxLife: 0.36
+          type: 'smoke',
+          x: x + (Math.random() - 0.5) * 18,
+          y: y + (Math.random() - 0.5) * 8,
+          vx: (Math.random() - 0.5) * 50 - steerAngle * 42,
+          vy: -22 - Math.random() * 35,
+          r: 8 + Math.random() * 10,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7
         });
+        if (Math.random() < 0.75) {
+          particles.push({
+            type: 'spark',
+            x: x + (Math.random() - 0.5) * 16,
+            y: y,
+            vx: (Math.random() - 0.5) * 180 - steerAngle * 95,
+            vy: -50 - Math.random() * 100,
+            r: 2 + Math.random() * 2.8,
+            life: 0.22 + Math.random() * 0.14,
+            maxLife: 0.36
+          });
+        }
       }
+    }
+
+    function showFloatingText(x, y, text, color = '#38bdf8') {
+      const el = document.createElement('div');
+      el.className = 'floating-text';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.color = color;
+      el.textContent = text;
+      gameContainer.appendChild(el);
+      setTimeout(() => el.remove(), 750);
     }
 
     // Eurobeat 夜戰配樂
@@ -646,6 +701,22 @@
       osc.stop(now + 0.13);
     }
 
+    function playCrashSound() {
+      if (!audioCtx || !audioEnabled) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(130, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.2);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }
+
     function bgmLoop() {
       if (started && audioEnabled && audioCtx && !isTransforming) {
         const i = bgmStep % 16;
@@ -672,6 +743,7 @@
         started = true;
         baseSpeed = 120;
         driftScore = 0;
+        rivals = [];
         startOverlay.classList.add('hidden');
         unlockAudio();
       });
@@ -705,6 +777,7 @@
       isMech = !isMech;
       playerImg.src = isMech ? './mech_rear.png' : './car_rear.png';
       playerEl.classList.toggle('mech-mode', isMech);
+      gameContainer.classList.toggle('mech-active', isMech);
       btnTransform.textContent = isMech ? '🏎️' : '🤖';
       modeEl.textContent = isMech ? 'MECH-X' : 'NIGHT GT';
       isTransforming = false;
@@ -755,7 +828,133 @@
       return { x: centerX, y, halfW: roadHalfWidth, scale: p };
     }
 
-    function drawRoad() {
+    // ======== 擬真夜戰對手超跑（含地面紅光倒影、立體輪拱、尾翼、四出排氣管） ========
+    function drawNightRivalCar(cx, y, halfW, rival) {
+      const p = rival.palette;
+      const cw = Math.min(188, Math.max(18, halfW * 0.38));
+      const ch = cw * 0.56;
+      const x = cx - cw * 0.5;
+      const topY = y - ch;
+
+      rCtx.save();
+      if (rival.hitTimer > 0) {
+        rCtx.translate(cx, y);
+        rCtx.rotate(rival.spinTilt);
+        rCtx.translate(-cx, -y);
+      }
+
+      // 1. 柏油路面紅光倒影（夜戰氛圍核心！）
+      const reflGrad = rCtx.createRadialGradient(cx, y + ch * 0.04, cw * 0.05, cx, y + ch * 0.08, cw * 0.62);
+      reflGrad.addColorStop(0, rival.hitTimer > 0 ? 'rgba(255, 40, 40, 0.55)' : 'rgba(255, 20, 20, 0.32)');
+      reflGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      rCtx.fillStyle = reflGrad;
+      rCtx.beginPath();
+      rCtx.ellipse(cx, y + ch * 0.06, cw * 0.64, ch * 0.24, 0, 0, Math.PI * 2);
+      rCtx.fill();
+
+      // 2. 接觸陰影
+      rCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      rCtx.beginPath();
+      rCtx.ellipse(cx, y + ch * 0.01, cw * 0.52, ch * 0.12, 0, 0, Math.PI * 2);
+      rCtx.fill();
+
+      // 3. 寬版後輪胎
+      rCtx.fillStyle = '#07090d';
+      const tw = cw * 0.175;
+      const th = ch * 0.28;
+      rCtx.fillRect(x + cw * 0.015, y - th * 0.92, tw, th);
+      rCtx.fillRect(x + cw * 0.81, y - th * 0.92, tw, th);
+
+      // 4. 寬體金屬烤漆車身
+      const bodyGrad = rCtx.createLinearGradient(x, topY + ch * 0.18, x, y);
+      bodyGrad.addColorStop(0, p.top);
+      bodyGrad.addColorStop(0.45, p.mid);
+      bodyGrad.addColorStop(1, p.bot);
+      rCtx.fillStyle = bodyGrad;
+      rCtx.beginPath();
+      rCtx.moveTo(x + cw * 0.04, y - ch * 0.10);
+      rCtx.lineTo(x + cw * 0.96, y - ch * 0.10);
+      rCtx.quadraticCurveTo(x + cw * 1.03, y - ch * 0.36, x + cw * 0.91, y - ch * 0.56);
+      rCtx.lineTo(x + cw * 0.76, topY + ch * 0.30);
+      rCtx.lineTo(x + cw * 0.24, topY + ch * 0.30);
+      rCtx.lineTo(x + cw * 0.09, y - ch * 0.56);
+      rCtx.quadraticCurveTo(x - cw * 0.03, y - ch * 0.36, x + cw * 0.04, y - ch * 0.10);
+      rCtx.closePath();
+      rCtx.fill();
+
+      // 車身肩線高光
+      rCtx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+      rCtx.lineWidth = Math.max(1, cw * 0.016);
+      rCtx.beginPath();
+      rCtx.moveTo(x + cw * 0.15, y - ch * 0.54);
+      rCtx.lineTo(x + cw * 0.85, y - ch * 0.54);
+      rCtx.stroke();
+
+      // 5. 座艙與暗色反光後窗
+      const glassGrad = rCtx.createLinearGradient(cx, topY + ch * 0.05, cx, topY + ch * 0.36);
+      glassGrad.addColorStop(0, '#475569');
+      glassGrad.addColorStop(0.4, '#0f172a');
+      glassGrad.addColorStop(1, '#020617');
+      rCtx.fillStyle = glassGrad;
+      rCtx.beginPath();
+      rCtx.moveTo(x + cw * 0.25, topY + ch * 0.34);
+      rCtx.lineTo(x + cw * 0.75, topY + ch * 0.34);
+      rCtx.lineTo(x + cw * 0.64, topY + ch * 0.06);
+      rCtx.lineTo(x + cw * 0.36, topY + ch * 0.06);
+      rCtx.closePath();
+      rCtx.fill();
+
+      // 6. 碳纖維後分流器 (Diffuser)
+      rCtx.fillStyle = p.trim;
+      rCtx.beginPath();
+      rCtx.moveTo(x + cw * 0.11, y - ch * 0.10);
+      rCtx.lineTo(x + cw * 0.89, y - ch * 0.10);
+      rCtx.lineTo(x + cw * 0.85, y - ch * 0.29);
+      rCtx.lineTo(x + cw * 0.15, y - ch * 0.29);
+      rCtx.closePath();
+      rCtx.fill();
+
+      // 7. 四出排氣管
+      if (cw > 28) {
+        const pipeR = Math.max(1.5, cw * 0.028);
+        const py = y - ch * 0.19;
+        [x + cw * 0.22, x + cw * 0.29, x + cw * 0.71, x + cw * 0.78].forEach(px => {
+          rCtx.fillStyle = '#cbd5e1';
+          rCtx.beginPath();
+          rCtx.arc(px, py, pipeR, 0, Math.PI * 2);
+          rCtx.fill();
+          rCtx.fillStyle = '#020617';
+          rCtx.beginPath();
+          rCtx.arc(px, py, pipeR * 0.58, 0, Math.PI * 2);
+          rCtx.fill();
+        });
+      }
+
+      // 8. 夜戰車牌框
+      rCtx.fillStyle = '#f8fafc';
+      rCtx.fillRect(cx - cw * 0.09, y - ch * 0.26, cw * 0.18, Math.max(2, ch * 0.09));
+
+      // 9. 發光 LED 尾燈（被撞時煞車燈全亮）
+      rCtx.shadowColor = '#ff1a1a';
+      rCtx.shadowBlur = Math.max(6, cw * (rival.hitTimer > 0 ? 0.18 : 0.12));
+      rCtx.fillStyle = rival.hitTimer > 0 ? '#ff4444' : p.tail;
+      rCtx.fillRect(x + cw * 0.10, y - ch * 0.45, cw * 0.22, Math.max(2.5, ch * 0.095));
+      rCtx.fillRect(x + cw * 0.68, y - ch * 0.45, cw * 0.22, Math.max(2.5, ch * 0.095));
+      rCtx.fillStyle = '#ffe4e6';
+      rCtx.fillRect(x + cw * 0.12, y - ch * 0.425, cw * 0.18, Math.max(1.2, ch * 0.036));
+      rCtx.fillRect(x + cw * 0.70, y - ch * 0.425, cw * 0.18, Math.max(1.2, ch * 0.036));
+      rCtx.shadowBlur = 0;
+
+      // 10. 立體 GT 尾翼
+      rCtx.fillStyle = '#090d16';
+      rCtx.fillRect(x + cw * 0.07, topY + ch * 0.21, cw * 0.86, Math.max(2, ch * 0.068));
+      rCtx.fillRect(x + cw * 0.22, topY + ch * 0.26, Math.max(1.5, cw * 0.035), ch * 0.14);
+      rCtx.fillRect(x + cw * 0.745, topY + ch * 0.26, Math.max(1.5, cw * 0.035), ch * 0.14);
+
+      rCtx.restore();
+    }
+
+    function drawRoadAndRivals(dt, speedNorm) {
       const w = roadCanvas.width;
       const h = roadCanvas.height;
       rCtx.clearRect(0, 0, w, h);
@@ -774,7 +973,6 @@
         rCtx.fillStyle = isDark ? t.grassDark : t.grassLight;
         rCtx.fillRect(0, r1.y, w, Math.ceil(r2.y - r1.y + 1));
 
-        // 護欄與路肩
         const sh1 = r1.halfW * 1.12;
         const sh2 = r2.halfW * 1.12;
         rCtx.fillStyle = isDark ? '#334155' : '#1e293b';
@@ -786,7 +984,6 @@
         rCtx.closePath();
         rCtx.fill();
 
-        // 深夜柏油路面
         rCtx.fillStyle = isDark ? '#141821' : '#191f2b';
         rCtx.beginPath();
         rCtx.moveTo(r1.x - r1.halfW, r1.y);
@@ -796,7 +993,6 @@
         rCtx.closePath();
         rCtx.fill();
 
-        // 邊線（冷白反光）
         const lw1 = Math.max(1, r1.halfW * 0.03);
         const lw2 = Math.max(1, r2.halfW * 0.03);
         rCtx.fillStyle = 'rgba(226, 232, 240, 0.72)';
@@ -816,7 +1012,6 @@
         rCtx.closePath();
         rCtx.fill();
 
-        // 雙黃線
         if (isDark) {
           const yw1 = Math.max(1, r1.halfW * 0.022);
           const yw2 = Math.max(1, r2.halfW * 0.022);
@@ -840,7 +1035,6 @@
           rCtx.fill();
         }
 
-        // 反光導標柱
         if (Math.abs(stripeIndex) % 4 === 0 && z2 > 0.14) {
           const ph = Math.max(4, r2.halfW * 0.15);
           const pw = Math.max(2, r2.halfW * 0.026);
@@ -852,10 +1046,97 @@
           rCtx.fillRect(r2.x + sh2 - pw * 0.5, r2.y - ph + 2, pw, Math.max(2, ph * 0.22));
         }
       }
+
+      if (!started) return;
+
+      const playerRect = playerEl.getBoundingClientRect();
+      const playerCenterX = playerRect.left + playerRect.width * 0.5;
+      const hitHalfW = playerRect.width * 0.26;
+
+      rivals.sort((a, b) => a.z - b.z);
+      for (let i = rivals.length - 1; i >= 0; i--) {
+        const r = rivals[i];
+        // 被撞到的車會往側邊偏移並稍微減速
+        r.lane += r.vx * dt;
+        r.vx *= Math.pow(0.25, dt);
+        r.lane = Math.max(-1.05, Math.min(1.05, r.lane));
+        if (r.hitTimer > 0) {
+          r.hitTimer -= dt;
+          r.spinTilt *= Math.pow(0.15, dt);
+        }
+
+        r.z += dt * (0.20 + speedNorm * 0.44);
+        if (r.z > 1.15) {
+          // 成功超車加分
+          if (!r.passed && r.hitTimer <= 0) {
+            driftScore += 300;
+            showFloatingText(playerCenterX, playerRect.top + 20, 'PASS +300', '#38bdf8');
+          }
+          rivals.splice(i, 1);
+          continue;
+        }
+
+        const proj = projectRoad(r.z, w, h);
+        const cx = proj.x + r.lane * proj.halfW;
+        drawNightRivalCar(cx, proj.y, proj.halfW, r);
+
+        // 碰撞偵測：主角彈開 + 對手車大幅偏移 + 火花 + 震動
+        if (r.z > 0.76 && r.z < 0.90 && bumpCooldown <= 0) {
+          const rw = Math.min(188, Math.max(18, proj.halfW * 0.38));
+          if (Math.abs(cx - playerCenterX) < hitHalfW + rw * 0.38) {
+            bumpCooldown = 0.5;
+            shakeTime = 0.22;
+            const pushDir = playerCenterX >= cx ? 1 : -1;
+
+            // 主角被撞微幅彈開
+            playerX += pushDir * 0.20;
+            playerX = Math.max(-0.88, Math.min(0.88, playerX));
+
+            // 對手車被撞大幅偏移甩尾
+            r.vx = -pushDir * 2.6;
+            r.hitTimer = 0.85;
+            r.spinTilt = -pushDir * 0.24;
+            r.passed = true;
+
+            playCrashSound();
+            spawnDriftFX((cx + playerCenterX) * 0.5, proj.y - rw * 0.3, 6);
+            showFloatingText((cx + playerCenterX) * 0.5, proj.y - rw * 0.55, 'CRASH!', '#f87171');
+          }
+        }
+      }
     }
 
-    function updateFX(dt) {
-      fCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    function updateFX(dt, speedNorm, isDrifting) {
+      const w = fxCanvas.width;
+      const h = fxCanvas.height;
+      fCtx.clearRect(0, 0, w, h);
+
+      // 放射狀速度線（氮氣或高速過彎時從螢幕四周噴射）
+      if (started && (nitroActive || isDrifting)) {
+        const cx = w * 0.5;
+        const cy = h * 0.46;
+        const maxR = Math.hypot(w, h) * 0.65;
+        const lineAlpha = nitroActive ? 0.52 : 0.22;
+
+        fCtx.strokeStyle = nitroActive ? `rgba(125, 211, 252, ${lineAlpha})` : `rgba(226, 232, 240, ${lineAlpha})`;
+        fCtx.lineWidth = nitroActive ? 2.4 : 1.5;
+
+        for (const sl of speedLines) {
+          sl.dist += dt * sl.speed * (nitroActive ? 1.8 : 0.9);
+          if (sl.dist > 1.05) {
+            sl.dist = 0.28 + Math.random() * 0.2;
+            sl.angle = Math.random() * Math.PI * 2;
+          }
+          const r1 = sl.dist * maxR;
+          const r2 = (sl.dist + sl.len) * maxR;
+          fCtx.beginPath();
+          fCtx.moveTo(cx + Math.cos(sl.angle) * r1, cy + Math.sin(sl.angle) * r1);
+          fCtx.lineTo(cx + Math.cos(sl.angle) * r2, cy + Math.sin(sl.angle) * r2);
+          fCtx.stroke();
+        }
+      }
+
+      // 甩尾白煙與橘色火花
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life -= dt;
@@ -888,14 +1169,37 @@
 
       if (isTransforming) return;
 
+      let isDrifting = false;
+      let speedNorm = 0;
+
       if (started) {
+        if (bumpCooldown > 0) bumpCooldown -= dt;
+
+        // 畫面碰撞微震
+        if (shakeTime > 0) {
+          shakeTime -= dt;
+          const sx = (Math.random() - 0.5) * 14;
+          const sy = (Math.random() - 0.5) * 10;
+          gameContainer.style.transform = `translate(${sx}px, ${sy}px)`;
+        } else {
+          gameContainer.style.transform = 'none';
+        }
+
         curveTimer -= dt;
         if (curveTimer <= 0) {
           const choices = [-0.95, -0.55, 0, 0.55, 0.95];
           targetCurve = choices[Math.floor(Math.random() * choices.length)];
-          curveTimer = 2.0 + Math.random() * 2.0;
+          curveTimer = 2.4 + Math.random() * 2.0;
         }
-        curve += (targetCurve - curve) * Math.min(1, dt * 1.4);
+        curve += (targetCurve - curve) * Math.min(1, dt * 1.35);
+
+        // 彎道提示箭頭
+        if (Math.abs(targetCurve) >= 0.55) {
+          curveWarning.textContent = targetCurve < 0 ? '<<<' : '>>>';
+          curveWarning.classList.add('show');
+        } else {
+          curveWarning.classList.remove('show');
+        }
 
         let targetSteer = 0;
         if (moveLeft) targetSteer = -1;
@@ -907,11 +1211,10 @@
 
         const targetSpeed = nitroActive ? (isMech ? 265 : 310) : (isMech ? 152 : 178);
         baseSpeed += (targetSpeed - baseSpeed) * Math.min(1, dt * 4);
-        const speedNorm = baseSpeed / 310;
+        speedNorm = baseSpeed / 310;
         trackPos += dt * (0.9 + speedNorm * 2.4);
 
-        const isDrifting = Math.abs(steerAngle) > 0.35;
-        gameContainer.classList.toggle('drifting', isDrifting);
+        isDrifting = Math.abs(steerAngle) > 0.35;
 
         const rect = playerEl.getBoundingClientRect();
         const pxPct = 50 + playerX * 36;
@@ -922,8 +1225,26 @@
 
         if (isDrifting) {
           driftScore += Math.round(baseSpeed * dt * 1.2);
-          spawnDriftFX(rect.left + rect.width * 0.28, rect.bottom - 18);
-          spawnDriftFX(rect.left + rect.width * 0.72, rect.bottom - 18);
+          spawnDriftFX(rect.left + rect.width * 0.28, rect.bottom - 18, 1);
+          spawnDriftFX(rect.left + rect.width * 0.72, rect.bottom - 18, 1);
+        }
+
+        // 生成夜戰對手超跑
+        rivalSpawnTimer -= dt;
+        if (rivalSpawnTimer <= 0 && rivals.length < 3) {
+          const lanes = [-0.62, 0, 0.62];
+          const chosenLane = lanes[Math.floor(Math.random() * lanes.length)];
+          const palette = RIVAL_PALETTES[Math.floor(Math.random() * RIVAL_PALETTES.length)];
+          rivals.push({
+            lane: chosenLane,
+            z: 0.02,
+            vx: 0,
+            hitTimer: 0,
+            spinTilt: 0,
+            passed: false,
+            palette
+          });
+          rivalSpawnTimer = nitroActive ? 1.15 : 1.75 + Math.random() * 1.0;
         }
 
         skyOffset += curve * dt * speedNorm * 16;
@@ -934,8 +1255,8 @@
         driftEl.textContent = driftScore;
       }
 
-      drawRoad();
-      updateFX(dt);
+      drawRoadAndRivals(dt, speedNorm);
+      updateFX(dt, speedNorm, isDrifting);
     }
     requestAnimationFrame(loop);
   </script>
